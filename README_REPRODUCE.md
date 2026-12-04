@@ -2,6 +2,8 @@
 
 This repository accompanies the paper **“An Improved YOLO26-Based Instance Segmentation Method for Maize Seedlings and Weeds in Complex Environments.”**
 
+GitHub repository: https://github.com/zhengyh000726/MaizeProj-PaperRepro
+
 It contains the training, evaluation, efficiency-benchmark, and visualization code used for the YOLO26n-seg baseline, the PGSA-SPPF and C2PSCA ablations, the proposed combined model, the YOLOv8n-seg/YOLO11n-seg comparison models, and the RTMDet-Ins-Tiny baseline.
 
 > **Scope of this package.** Dataset images are not included. Trained checkpoints for every model in the comparison and ablation tables are included under `weights/`, together with the COCO-pretrained weights required for transfer learning. Reference evaluation outputs are provided under `reference_results/` so that every reported table can be checked without retraining.
@@ -46,7 +48,16 @@ Tested on the server with:
 - thop 2.0.20
 - NVIDIA A100-PCIE-40GB, CUDA 12.1
 
-The trained `.pt`/`.pth` checkpoints are stored with Git LFS. After cloning, run `git lfs pull` once to download the actual checkpoint files instead of LFS pointer files.
+The trained `.pt`/`.pth` checkpoints are stored with Git LFS. Clone and fetch the checkpoint objects before running any evaluation:
+
+```bash
+git clone https://github.com/zhengyh000726/MaizeProj-PaperRepro.git
+cd MaizeProj-PaperRepro
+git lfs install
+git lfs pull
+```
+
+Without `git lfs pull`, the `weights/` directory contains only small LFS pointer files.
 
 From the repository root:
 
