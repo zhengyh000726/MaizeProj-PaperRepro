@@ -2,7 +2,7 @@
 
 This repository contains the official code release for the paper:
 
-**“An Improved YOLO26-Based Instance Segmentation Method for Maize Seedlings and Weeds in Complex Environments.”**
+**“Direction-Aware Feature Enhancement for Lightweight Maize Seedling–Weed Instance Segmentation”**
 
 🔗 **Repository:** https://github.com/zhengyh000726/MaizeProj-PaperRepro
 
