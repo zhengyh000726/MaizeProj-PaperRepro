@@ -1,40 +1,5 @@
 #!/usr/bin/env python
 # -*- coding: utf-8 -*-
-"""固定 8:1:1 划分下的测试脚本：valid + test 双口径评估，并自动生成对比表。
-
-作用
-----
-1. 把若干 best.pt 在 datasets/maize/{valid,test} 上各跑一遍 val（imgsz 640 / batch 16，
-   与训练脚本的自评口径一致）；
-2. 自动识别基线 run，算出每个模型相对基线的 Δ；
-3. 输出宽表 CSV、Δ CSV、以及可直接看的 HTML 对比表（valid / test 双列 + P/R 分解）。
-
-与 eval_on_test.py 的分工
-------------------------
-- eval_on_test.py：只测 test（或单个 split），偏“快速看一个数”；
-- eval_811.py（本脚本）：valid + test 一起测，带基线与 Δ，偏“出对比表”。
-
-用法示例
---------
-# 1) 默认：评估 runs/maize811 下全部 run，只测 test（--device 默认 6）
-python train_code/eval_811.py
-
-# 2) 指定权重 / 同时测 valid 与 test / 指定设备
-python train_code/eval_811.py --splits valid,test --device 0
-python train_code/eval_811.py --weights runs/maize811/baseline_811_s42 runs/maize811/C2PSCA_811_s42
-
-# 3) 换划分（例如 5 折的某个折目录）也通用
-python train_code/eval_811.py --data-root datasets/maize --splits valid,test --out runs/test_eval/my811
-
-输出（默认 runs/test_eval/811/）
-    eval_summary.csv   每个 run 一行：参数量、轮数、各 split 的 box/mask × all/maize/weed × P R mAP50 mAP50-95
-    eval_delta.csv     上述指标相对基线的 Δ（百分比点）
-    eval_table.html    主表（valid/test 双口径）+ 逐类明细（all/maize/weed）+ test 上的 P/R 分解
-    runs/<split>/<run>/  ultralytics 原生的 val 明细
-
-终端输出同样给逐类明细：每个 split 一张表，每个 run 三行（all / maize / weed），
-列为 Box 与 Mask 的 P、R、mAP50、mAP50-95（YOLO 官方 val 默认只在 verbose 且非训练时逐类打印）。
-"""
 
 import argparse
 import csv
@@ -49,11 +14,10 @@ if str(PROJECT) not in sys.path:
 
 from ultralytics import YOLO  # noqa: E402
 
-TASKS = ("box", "mask")           # mask 对应 result.seg
+TASKS = ("box", "mask") 
 CLASSES = ("all", "maize", "weed")
 METRICS = ("P", "R", "mAP50", "mAP50-95")
 
-# HTML 主表展示的指标（键为 f"{task}_{cls}_{metric}"）
 TABLE_KEYS = [
     ("mask_all_mAP50-95", "Mask all 50-95"),
     ("mask_all_mAP50", "Mask all m50"),
@@ -97,9 +61,7 @@ def parse_args():
     return p.parse_args()
 
 
-# ---------------------------------------------------------------- 权重解析
 def resolve_weights(raw):
-    """把 '目录 / 通配符 / .pt 文件' 统一展开成 best.pt 列表。"""
     found = []
     for item in raw:
         s = str(item)
@@ -143,7 +105,6 @@ def run_name_of(wp):
 
 
 def trained_epochs(wp):
-    """读同目录 results.csv 最后一行 epoch；读不到返回 None。"""
     f = wp.parent.parent / "results.csv"
     if not f.exists():
         return None
@@ -154,7 +115,6 @@ def trained_epochs(wp):
         return None
 
 
-# ---------------------------------------------------------------- 数据准备
 def list_images(img_dir):
     if not img_dir.is_dir():
         raise SystemExit(f"找不到图像目录：{img_dir}")
@@ -176,7 +136,6 @@ def write_yaml(img_dir, names, dst):
     return dst
 
 
-# ---------------------------------------------------------------- 指标抽取
 def extract(result):
     rec = {}
     for task in TASKS:
@@ -207,7 +166,6 @@ def evaluate(model, yaml_file, split, out_dir, run, args):
         return model.val(device="cpu", **kw)
 
 
-# ---------------------------------------------------------------- 表格渲染
 def cls_of(d, eps=0.05):
     if d is None or abs(d) <= eps:
         return "flat"
@@ -362,7 +320,6 @@ imgsz {args.imgsz} · batch {args.batch} · 指标由各 run 的 best.pt 重评�
     return out_path
 
 
-# ---------------------------------------------------------------- 主流程
 def main():
     args = parse_args()
     data_root = Path(args.data_root)
@@ -377,7 +334,6 @@ def main():
     out_dir = out_dir.resolve()
     out_dir.mkdir(parents=True, exist_ok=True)
 
-    # 每个 split 建一份临时 data yaml（绝对路径，避免相对路径拼接问题）
     yamls, n_img = {}, {}
     for sp in splits:
         img_dir = data_root / sp / "images"
@@ -395,9 +351,6 @@ def main():
         run = run_name_of(wp)
         print(f"[{i}/{len(weights)}] {run}")
         model = YOLO(str(wp))
-        # 参数量统一按 fused（推理部署态）口径：BN 折叠进卷积、移除 end2end 训练分支
-        # 与训练专用 proto 层。这与服务器 val 终端打印的 "summary (fused)" 一致，
-        # 也与官方 model card 口径一致。在 deepcopy 上 fuse，不影响本模型后续 val。
         import copy
 
         try:
@@ -425,7 +378,6 @@ def main():
                   f" weed={r.get(f'{sp}_box_weed_mAP50-95', float('nan')):6.2f}")
         rows.append(r)
 
-    # ---------------- 基线识别与 Δ ----------------
     base_run = None
     if args.baseline:
         hit = [x["run"] for x in rows if args.baseline.lower() in x["run"].lower()]
@@ -455,7 +407,6 @@ def main():
         r["delta_params"] = ("—" if base is None else
                              f"{r['params_M'] - base['params_M']:+.3f}M")
 
-    # 显示名：去掉 _811_s42 之类的后缀，并统一历史 run 名与随论文发布权重名的显示口径
     display_rename = {
         "LSKA": "PGSA-SPPF",
         "LSKAwithC2PSCA": "PGSA-SPPF+C2PSCA",
@@ -474,16 +425,13 @@ def main():
                 name = name[: -len(suf)]
                 break
         r["label"] = display_rename.get(name, name)
-    # 基线排第一，其余按名字排序，便于逐类阅读
     if base_run:
         rows.sort(key=lambda r: (0 if r["run"] == base_run else 1, r["label"]))
 
-    # ---------------- 终端输出 ----------------
     if not args.quiet:
         def fmt(v, w=9):
             return f"{v:>{w}.2f}" if isinstance(v, (int, float)) else f"{'-':>{w}s}"
 
-        # 列定义：box / mask × P R mAP50 mAP50-95
         PC_COLS = [("box", "BoxP"), ("box", "BoxR"), ("box", "Box50"), ("box", "Box95"),
                    ("mask", "MskP"), ("mask", "MskR"), ("mask", "Msk50"), ("mask", "Msk95")]
         MK_OF = {"BoxP": "P", "BoxR": "R", "Box50": "mAP50", "Box95": "mAP50-95",
@@ -532,7 +480,6 @@ def main():
             print(f"\n[warn] 各 run 训练轮数差异较大（{min(eps)} ~ {max(eps)} 轮），"
                   f"训练长度是混杂因素，判读差异时请注意")
 
-    # ---------------- 落盘 ----------------
     field_order = ["run", "label", "params_M", "delta_params", "epochs", "weight"]
     summary_fields = [k for k in field_order if k in rows[0]]
     for sp in splits:
