@@ -17,9 +17,13 @@ This repository contains the official code release for the paper:
 - Reference evaluation results, efficiency benchmarks, and parameter-count audits.
 - A modified local copy of Ultralytics and the required MMDetection configuration.
 
--Dataset images are **not** included. 
--Our dataset can be downloaded at:https://universe.roboflow.com/zhengyh/maize_and_weed_dataset/dataset/3.
--See [`README_REPRODUCE.md`](README_REPRODUCE.md) for the required 8:1:1 dataset layout.
+---
+
+## Dataset acquisition
+
+- Dataset images are **not** included. 
+- Our dataset can be downloaded at:https://universe.roboflow.com/zhengyh/maize_and_weed_dataset/dataset/3.
+- See [`README_REPRODUCE.md`](README_REPRODUCE.md) for the required 8:1:1 dataset layout.
 
 ---
 
