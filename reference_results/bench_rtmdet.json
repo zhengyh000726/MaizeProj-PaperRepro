@@ -1,0 +1,28 @@
+[
+  {
+    "model": "RTMDet-Ins-Tiny",
+    "weights": "mmdetection/runs/rtmdet-ins-tiny_maize_400e/epoch_400.pth",
+    "params_M": 5.615489,
+    "params_fused_M": null,
+    "macs_G": 11.76317744,
+    "macs_thop_G": 109.35352776,
+    "flops_G": 23.52635488,
+    "fps_forward": 54.15544103182773,
+    "ms_forward": 18.465365269803442,
+    "lat_forward": 18.498491732279458,
+    "lat_forward_std": 0.45987641085365244,
+    "fps_e2e": 32.594989077073784,
+    "ms_e2e": 30.679562359582633,
+    "lat_e2e": 30.679562359582633,
+    "mem_MB": 182.78857421875,
+    "cpu_ms": 1150.2646083943546,
+    "cpu_fps": 0.869365181456719,
+    "ms_bs8_per_img": 2.3702873798902147,
+    "fps_bs8": 421.88977103962696,
+    "size_MB": 91.03065299987793,
+    "imgsz": 640,
+    "batch": 1,
+    "gpu": "A100-PCIE-40GB #0",
+    "env": "rtmdet/torch2.1.0+cu121"
+  }
+]

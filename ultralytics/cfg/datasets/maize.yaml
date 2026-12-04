@@ -1,0 +1,8 @@
+path: /home/zhengyuhan/YOLO26/datasets/maize
+
+train: train/images
+val: valid/images
+test: test/images
+
+nc: 2
+names: ['maize', 'weed']

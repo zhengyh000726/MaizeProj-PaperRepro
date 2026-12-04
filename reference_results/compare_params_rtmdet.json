@@ -1,0 +1,572 @@
+{
+  "name": "RTMDet-Ins-Tiny",
+  "config": "configs/rtmdet/rtmdet-ins-tiny_maize_400e.py",
+  "checkpoint": "runs/rtmdet-ins-tiny_maize_400e/epoch_400.pth",
+  "raw": 5615489,
+  "fused": 5606201,
+  "drop": 9288,
+  "n_pairs": 80,
+  "verify": "backbone.stem.0: conv+bn 348 -> 336 (Δ=-12, 公式预测 -12)",
+  "detail": [
+    {
+      "module": "backbone.stem.0",
+      "out_ch": 12,
+      "bn_params": 24,
+      "new_bias": 12,
+      "net": -12
+    },
+    {
+      "module": "backbone.stem.1",
+      "out_ch": 12,
+      "bn_params": 24,
+      "new_bias": 12,
+      "net": -12
+    },
+    {
+      "module": "backbone.stem.2",
+      "out_ch": 24,
+      "bn_params": 48,
+      "new_bias": 24,
+      "net": -24
+    },
+    {
+      "module": "backbone.stage1.0",
+      "out_ch": 48,
+      "bn_params": 96,
+      "new_bias": 48,
+      "net": -48
+    },
+    {
+      "module": "backbone.stage1.1.main_conv",
+      "out_ch": 24,
+      "bn_params": 48,
+      "new_bias": 24,
+      "net": -24
+    },
+    {
+      "module": "backbone.stage1.1.short_conv",
+      "out_ch": 24,
+      "bn_params": 48,
+      "new_bias": 24,
+      "net": -24
+    },
+    {
+      "module": "backbone.stage1.1.final_conv",
+      "out_ch": 48,
+      "bn_params": 96,
+      "new_bias": 48,
+      "net": -48
+    },
+    {
+      "module": "backbone.stage1.1.blocks.0.conv1",
+      "out_ch": 24,
+      "bn_params": 48,
+      "new_bias": 24,
+      "net": -24
+    },
+    {
+      "module": "backbone.stage1.1.blocks.0.conv2.depthwise_conv",
+      "out_ch": 24,
+      "bn_params": 48,
+      "new_bias": 24,
+      "net": -24
+    },
+    {
+      "module": "backbone.stage1.1.blocks.0.conv2.pointwise_conv",
+      "out_ch": 24,
+      "bn_params": 48,
+      "new_bias": 24,
+      "net": -24
+    },
+    {
+      "module": "backbone.stage2.0",
+      "out_ch": 96,
+      "bn_params": 192,
+      "new_bias": 96,
+      "net": -96
+    },
+    {
+      "module": "backbone.stage2.1.main_conv",
+      "out_ch": 48,
+      "bn_params": 96,
+      "new_bias": 48,
+      "net": -48
+    },
+    {
+      "module": "backbone.stage2.1.short_conv",
+      "out_ch": 48,
+      "bn_params": 96,
+      "new_bias": 48,
+      "net": -48
+    },
+    {
+      "module": "backbone.stage2.1.final_conv",
+      "out_ch": 96,
+      "bn_params": 192,
+      "new_bias": 96,
+      "net": -96
+    },
+    {
+      "module": "backbone.stage2.1.blocks.0.conv1",
+      "out_ch": 48,
+      "bn_params": 96,
+      "new_bias": 48,
+      "net": -48
+    },
+    {
+      "module": "backbone.stage2.1.blocks.0.conv2.depthwise_conv",
+      "out_ch": 48,
+      "bn_params": 96,
+      "new_bias": 48,
+      "net": -48
+    },
+    {
+      "module": "backbone.stage2.1.blocks.0.conv2.pointwise_conv",
+      "out_ch": 48,
+      "bn_params": 96,
+      "new_bias": 48,
+      "net": -48
+    },
+    {
+      "module": "backbone.stage3.0",
+      "out_ch": 192,
+      "bn_params": 384,
+      "new_bias": 192,
+      "net": -192
+    },
+    {
+      "module": "backbone.stage3.1.main_conv",
+      "out_ch": 96,
+      "bn_params": 192,
+      "new_bias": 96,
+      "net": -96
+    },
+    {
+      "module": "backbone.stage3.1.short_conv",
+      "out_ch": 96,
+      "bn_params": 192,
+      "new_bias": 96,
+      "net": -96
+    },
+    {
+      "module": "backbone.stage3.1.final_conv",
+      "out_ch": 192,
+      "bn_params": 384,
+      "new_bias": 192,
+      "net": -192
+    },
+    {
+      "module": "backbone.stage3.1.blocks.0.conv1",
+      "out_ch": 96,
+      "bn_params": 192,
+      "new_bias": 96,
+      "net": -96
+    },
+    {
+      "module": "backbone.stage3.1.blocks.0.conv2.depthwise_conv",
+      "out_ch": 96,
+      "bn_params": 192,
+      "new_bias": 96,
+      "net": -96
+    },
+    {
+      "module": "backbone.stage3.1.blocks.0.conv2.pointwise_conv",
+      "out_ch": 96,
+      "bn_params": 192,
+      "new_bias": 96,
+      "net": -96
+    },
+    {
+      "module": "backbone.stage4.0",
+      "out_ch": 384,
+      "bn_params": 768,
+      "new_bias": 384,
+      "net": -384
+    },
+    {
+      "module": "backbone.stage4.1.conv1",
+      "out_ch": 192,
+      "bn_params": 384,
+      "new_bias": 192,
+      "net": -192
+    },
+    {
+      "module": "backbone.stage4.1.conv2",
+      "out_ch": 384,
+      "bn_params": 768,
+      "new_bias": 384,
+      "net": -384
+    },
+    {
+      "module": "backbone.stage4.2.main_conv",
+      "out_ch": 192,
+      "bn_params": 384,
+      "new_bias": 192,
+      "net": -192
+    },
+    {
+      "module": "backbone.stage4.2.short_conv",
+      "out_ch": 192,
+      "bn_params": 384,
+      "new_bias": 192,
+      "net": -192
+    },
+    {
+      "module": "backbone.stage4.2.final_conv",
+      "out_ch": 384,
+      "bn_params": 768,
+      "new_bias": 384,
+      "net": -384
+    },
+    {
+      "module": "backbone.stage4.2.blocks.0.conv1",
+      "out_ch": 192,
+      "bn_params": 384,
+      "new_bias": 192,
+      "net": -192
+    },
+    {
+      "module": "backbone.stage4.2.blocks.0.conv2.depthwise_conv",
+      "out_ch": 192,
+      "bn_params": 384,
+      "new_bias": 192,
+      "net": -192
+    },
+    {
+      "module": "backbone.stage4.2.blocks.0.conv2.pointwise_conv",
+      "out_ch": 192,
+      "bn_params": 384,
+      "new_bias": 192,
+      "net": -192
+    },
+    {
+      "module": "neck.reduce_layers.0",
+      "out_ch": 192,
+      "bn_params": 384,
+      "new_bias": 192,
+      "net": -192
+    },
+    {
+      "module": "neck.reduce_layers.1",
+      "out_ch": 96,
+      "bn_params": 192,
+      "new_bias": 96,
+      "net": -96
+    },
+    {
+      "module": "neck.top_down_blocks.0.main_conv",
+      "out_ch": 96,
+      "bn_params": 192,
+      "new_bias": 96,
+      "net": -96
+    },
+    {
+      "module": "neck.top_down_blocks.0.short_conv",
+      "out_ch": 96,
+      "bn_params": 192,
+      "new_bias": 96,
+      "net": -96
+    },
+    {
+      "module": "neck.top_down_blocks.0.final_conv",
+      "out_ch": 192,
+      "bn_params": 384,
+      "new_bias": 192,
+      "net": -192
+    },
+    {
+      "module": "neck.top_down_blocks.0.blocks.0.conv1",
+      "out_ch": 96,
+      "bn_params": 192,
+      "new_bias": 96,
+      "net": -96
+    },
+    {
+      "module": "neck.top_down_blocks.0.blocks.0.conv2.depthwise_conv",
+      "out_ch": 96,
+      "bn_params": 192,
+      "new_bias": 96,
+      "net": -96
+    },
+    {
+      "module": "neck.top_down_blocks.0.blocks.0.conv2.pointwise_conv",
+      "out_ch": 96,
+      "bn_params": 192,
+      "new_bias": 96,
+      "net": -96
+    },
+    {
+      "module": "neck.top_down_blocks.1.main_conv",
+      "out_ch": 48,
+      "bn_params": 96,
+      "new_bias": 48,
+      "net": -48
+    },
+    {
+      "module": "neck.top_down_blocks.1.short_conv",
+      "out_ch": 48,
+      "bn_params": 96,
+      "new_bias": 48,
+      "net": -48
+    },
+    {
+      "module": "neck.top_down_blocks.1.final_conv",
+      "out_ch": 96,
+      "bn_params": 192,
+      "new_bias": 96,
+      "net": -96
+    },
+    {
+      "module": "neck.top_down_blocks.1.blocks.0.conv1",
+      "out_ch": 48,
+      "bn_params": 96,
+      "new_bias": 48,
+      "net": -48
+    },
+    {
+      "module": "neck.top_down_blocks.1.blocks.0.conv2.depthwise_conv",
+      "out_ch": 48,
+      "bn_params": 96,
+      "new_bias": 48,
+      "net": -48
+    },
+    {
+      "module": "neck.top_down_blocks.1.blocks.0.conv2.pointwise_conv",
+      "out_ch": 48,
+      "bn_params": 96,
+      "new_bias": 48,
+      "net": -48
+    },
+    {
+      "module": "neck.downsamples.0",
+      "out_ch": 96,
+      "bn_params": 192,
+      "new_bias": 96,
+      "net": -96
+    },
+    {
+      "module": "neck.downsamples.1",
+      "out_ch": 192,
+      "bn_params": 384,
+      "new_bias": 192,
+      "net": -192
+    },
+    {
+      "module": "neck.bottom_up_blocks.0.main_conv",
+      "out_ch": 96,
+      "bn_params": 192,
+      "new_bias": 96,
+      "net": -96
+    },
+    {
+      "module": "neck.bottom_up_blocks.0.short_conv",
+      "out_ch": 96,
+      "bn_params": 192,
+      "new_bias": 96,
+      "net": -96
+    },
+    {
+      "module": "neck.bottom_up_blocks.0.final_conv",
+      "out_ch": 192,
+      "bn_params": 384,
+      "new_bias": 192,
+      "net": -192
+    },
+    {
+      "module": "neck.bottom_up_blocks.0.blocks.0.conv1",
+      "out_ch": 96,
+      "bn_params": 192,
+      "new_bias": 96,
+      "net": -96
+    },
+    {
+      "module": "neck.bottom_up_blocks.0.blocks.0.conv2.depthwise_conv",
+      "out_ch": 96,
+      "bn_params": 192,
+      "new_bias": 96,
+      "net": -96
+    },
+    {
+      "module": "neck.bottom_up_blocks.0.blocks.0.conv2.pointwise_conv",
+      "out_ch": 96,
+      "bn_params": 192,
+      "new_bias": 96,
+      "net": -96
+    },
+    {
+      "module": "neck.bottom_up_blocks.1.main_conv",
+      "out_ch": 192,
+      "bn_params": 384,
+      "new_bias": 192,
+      "net": -192
+    },
+    {
+      "module": "neck.bottom_up_blocks.1.short_conv",
+      "out_ch": 192,
+      "bn_params": 384,
+      "new_bias": 192,
+      "net": -192
+    },
+    {
+      "module": "neck.bottom_up_blocks.1.final_conv",
+      "out_ch": 384,
+      "bn_params": 768,
+      "new_bias": 384,
+      "net": -384
+    },
+    {
+      "module": "neck.bottom_up_blocks.1.blocks.0.conv1",
+      "out_ch": 192,
+      "bn_params": 384,
+      "new_bias": 192,
+      "net": -192
+    },
+    {
+      "module": "neck.bottom_up_blocks.1.blocks.0.conv2.depthwise_conv",
+      "out_ch": 192,
+      "bn_params": 384,
+      "new_bias": 192,
+      "net": -192
+    },
+    {
+      "module": "neck.bottom_up_blocks.1.blocks.0.conv2.pointwise_conv",
+      "out_ch": 192,
+      "bn_params": 384,
+      "new_bias": 192,
+      "net": -192
+    },
+    {
+      "module": "neck.out_convs.0",
+      "out_ch": 96,
+      "bn_params": 192,
+      "new_bias": 96,
+      "net": -96
+    },
+    {
+      "module": "neck.out_convs.1",
+      "out_ch": 96,
+      "bn_params": 192,
+      "new_bias": 96,
+      "net": -96
+    },
+    {
+      "module": "neck.out_convs.2",
+      "out_ch": 96,
+      "bn_params": 192,
+      "new_bias": 96,
+      "net": -96
+    },
+    {
+      "module": "bbox_head.cls_convs.0.0",
+      "out_ch": 96,
+      "bn_params": 192,
+      "new_bias": 96,
+      "net": -96
+    },
+    {
+      "module": "bbox_head.cls_convs.0.1",
+      "out_ch": 96,
+      "bn_params": 192,
+      "new_bias": 96,
+      "net": -96
+    },
+    {
+      "module": "bbox_head.cls_convs.1.0",
+      "out_ch": 96,
+      "bn_params": 192,
+      "new_bias": 96,
+      "net": -96
+    },
+    {
+      "module": "bbox_head.cls_convs.1.1",
+      "out_ch": 96,
+      "bn_params": 192,
+      "new_bias": 96,
+      "net": -96
+    },
+    {
+      "module": "bbox_head.cls_convs.2.0",
+      "out_ch": 96,
+      "bn_params": 192,
+      "new_bias": 96,
+      "net": -96
+    },
+    {
+      "module": "bbox_head.cls_convs.2.1",
+      "out_ch": 96,
+      "bn_params": 192,
+      "new_bias": 96,
+      "net": -96
+    },
+    {
+      "module": "bbox_head.kernel_convs.0.0",
+      "out_ch": 96,
+      "bn_params": 192,
+      "new_bias": 96,
+      "net": -96
+    },
+    {
+      "module": "bbox_head.kernel_convs.0.1",
+      "out_ch": 96,
+      "bn_params": 192,
+      "new_bias": 96,
+      "net": -96
+    },
+    {
+      "module": "bbox_head.kernel_convs.1.0",
+      "out_ch": 96,
+      "bn_params": 192,
+      "new_bias": 96,
+      "net": -96
+    },
+    {
+      "module": "bbox_head.kernel_convs.1.1",
+      "out_ch": 96,
+      "bn_params": 192,
+      "new_bias": 96,
+      "net": -96
+    },
+    {
+      "module": "bbox_head.kernel_convs.2.0",
+      "out_ch": 96,
+      "bn_params": 192,
+      "new_bias": 96,
+      "net": -96
+    },
+    {
+      "module": "bbox_head.kernel_convs.2.1",
+      "out_ch": 96,
+      "bn_params": 192,
+      "new_bias": 96,
+      "net": -96
+    },
+    {
+      "module": "bbox_head.mask_head.stacked_convs.0",
+      "out_ch": 96,
+      "bn_params": 192,
+      "new_bias": 96,
+      "net": -96
+    },
+    {
+      "module": "bbox_head.mask_head.stacked_convs.1",
+      "out_ch": 96,
+      "bn_params": 192,
+      "new_bias": 96,
+      "net": -96
+    },
+    {
+      "module": "bbox_head.mask_head.stacked_convs.2",
+      "out_ch": 96,
+      "bn_params": 192,
+      "new_bias": 96,
+      "net": -96
+    },
+    {
+      "module": "bbox_head.mask_head.stacked_convs.3",
+      "out_ch": 96,
+      "bn_params": 192,
+      "new_bias": 96,
+      "net": -96
+    }
+  ]
+}

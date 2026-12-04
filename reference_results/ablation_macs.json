@@ -1,0 +1,34 @@
+[
+  {
+    "config": "Baseline",
+    "params_raw": 3083302,
+    "params_fused": 2704026,
+    "macs_raw_G": 4.9213208,
+    "macs_fused_G": 4.3931568,
+    "gflops_fused": 8.7863136
+  },
+  {
+    "config": "+PGSA-SPPF",
+    "params_raw": 3352614,
+    "params_fused": 2973338,
+    "macs_raw_G": 5.026184,
+    "macs_fused_G": 4.49802,
+    "gflops_fused": 8.99604
+  },
+  {
+    "config": "+C2PSCA",
+    "params_raw": 3035062,
+    "params_fused": 2656298,
+    "macs_raw_G": 4.90173832,
+    "macs_fused_G": 4.37357432,
+    "gflops_fused": 8.74714864
+  },
+  {
+    "config": "+PGSA-SPPF+C2PSCA",
+    "params_raw": 3304374,
+    "params_fused": 2925610,
+    "macs_raw_G": 5.00660152,
+    "macs_fused_G": 4.47843752,
+    "gflops_fused": 8.95687504
+  }
+]

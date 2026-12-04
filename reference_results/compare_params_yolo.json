@@ -1,0 +1,70 @@
+{
+  "ultralytics": "/home/zhengyuhan/MaizeProj/ultralytics/__init__.py",
+  "torch": "2.5.1+cu121",
+  "models": [
+    {
+      "name": "YOLOv8n-seg",
+      "weight": "runs/contrast811/yolov8n-seg_811_s42/weights/best.pt",
+      "nc": 2,
+      "raw": 3391014,
+      "head": "Segment",
+      "end2end": false,
+      "one2one": 0,
+      "one2many": 1038918,
+      "fused": 3385366,
+      "fused_one2one": 0,
+      "fused_one2many": 1037862,
+      "drop_total": 5648,
+      "drop_branch": 1056,
+      "drop_bn": 4592
+    },
+    {
+      "name": "YOLO11n-seg",
+      "weight": "runs/contrast811/yolo11n-seg_811_s42/weights/best.pt",
+      "nc": 2,
+      "raw": 2857894,
+      "head": "Segment",
+      "end2end": false,
+      "one2one": 0,
+      "one2many": 606166,
+      "fused": 2849710,
+      "fused_one2one": 0,
+      "fused_one2many": 604422,
+      "drop_total": 8184,
+      "drop_branch": 1744,
+      "drop_bn": 6440
+    },
+    {
+      "name": "YOLO26n-seg",
+      "weight": "runs/maize811/baseline_811_s42/weights/best.pt",
+      "nc": 2,
+      "raw": 3083302,
+      "head": "Segment26",
+      "end2end": false,
+      "one2one": 296098,
+      "one2many": 296098,
+      "fused": 2704026,
+      "fused_one2one": 0,
+      "fused_one2many": 294642,
+      "drop_total": 379276,
+      "drop_branch": 297554,
+      "drop_bn": 81722
+    },
+    {
+      "name": "Ours",
+      "weight": "runs/maize811/LSKAwithC2PSCA_811_s42/weights/best.pt",
+      "nc": 2,
+      "raw": 3304374,
+      "head": "Segment26",
+      "end2end": false,
+      "one2one": 296098,
+      "one2many": 296098,
+      "fused": 2925610,
+      "fused_one2one": 0,
+      "fused_one2many": 294642,
+      "drop_total": 378764,
+      "drop_branch": 297554,
+      "drop_bn": 81210
+    }
+  ]
+}
