@@ -419,4 +419,3 @@ The `reference_results/` directory contains:
 5. Run the efficiency benchmark on the same GPU model and compare with `reference_results/bench_*.json`.
 6. Run the parameter audits and confirm the fused counts listed in Section 6.2.
 
-For questions about the RTMDet-specific pipeline, see `rtmdet_deploy/README_REPRODUCE_RTMDET.md`.
