@@ -1,22 +1,5 @@
 #!/usr/bin/env python
 # -*- coding: utf-8 -*-
-"""YOLO26n-seg 基线训练（玉米幼株与杂草实例分割，固定 8:1:1 划分）。
-
-用法（服务器）：
-    python train_811.py --device 0
-
-说明：
-- 模型：ultralytics/cfg/models/26/yolo26-seg.yaml（官方默认结构，n 尺度由权重决定）
-- 预训练权重：weights/yolo26n-seg.pt（COCO 预训练，加载 backbone 权重做迁移）
-- 数据：ultralytics/cfg/datasets/maize_811.yaml（train 706 / valid 88 / test 89，三者互斥）
-- epochs=400、patience=0、seed=42 固定为论文复现口径
-- 训练结束后自动在 valid 上评估，并保存指标 JSON（{run}_result.json）
-- test 集不参与本脚本；训练完成后用 train_code/eval_811.py 单独评估 best.pt
-
-与 train_baseline_5fold.py 的区别：去掉了全部 fold 相关逻辑（--fold、折号数据 yaml、
-fold 命名），改用固定的 8:1:1 划分。注意 cos_lr 的日程跟随 epochs，本脚本产出的
-结果与 1000-epoch 口径的历史 run 不可直接混在一张表里对比。
-"""
 
 from __future__ import annotations
 
@@ -26,25 +9,21 @@ import shutil
 import sys
 from pathlib import Path
 
-# 项目根 = train_code 的上一级；无论从哪里启动，都保证用本项目内裁剪版的 ultralytics，
-# 而不是被服务器上 editable 安装的旧仓库（~/YOLO26）抢走 import。
 ROOT = Path(__file__).resolve().parents[1]
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
-import ultralytics  # noqa: E402  (必须在 sys.path 注入之后 import)
+import ultralytics
 
 from ultralytics import YOLO  # noqa: E402
 
 
 def rel2abs(p: str | Path) -> str:
-    """相对路径按项目根解析，绝对路径原样返回。"""
     q = Path(p)
     return str(q if q.is_absolute() else (ROOT / q).resolve())
 
 
 def derive_tag(model_yaml: str) -> str:
-    """从模型 yaml 名推导实验标签：yolo26-seg -> baseline；yolo26-seg-PGSA -> PGSA。"""
     stem = Path(model_yaml).stem
     if stem in {"yolo26-seg", "yolo26"}:
         return "baseline"
@@ -68,7 +47,7 @@ def parse_args() -> argparse.Namespace:
     p.add_argument("--device", default="1", help="如 0 / 0,1 / cpu")
     p.add_argument("--patience", type=int, default=0, help="早停轮数")
     p.add_argument("--optimizer", default="auto",
-                   help="ultralytics 优化器选择，默认 auto（基线不改超参）")
+                   help="ultralytics 优化器选择，默认 auto")
     p.add_argument("--momentum", type=float, default=0.9)
     p.add_argument("--close-mosaic", type=int, default=10)
     p.add_argument("--pretrained", default="weights/yolo26n-seg.pt",
@@ -180,7 +159,6 @@ def print_metrics(m: dict, name: str) -> None:
 
 def main() -> None:
     args = parse_args()
-    # 所有路径统一按项目根解析，脚本从任何 cwd 启动都一致
     args.model = rel2abs(args.model)
     args.data = rel2abs(args.data)
     args.pretrained = rel2abs(args.pretrained)
@@ -199,7 +177,6 @@ def main() -> None:
     print(f"epochs      : {args.epochs}, patience={args.patience}, "
           f"imgsz={args.imgsz}, batch={args.batch}, optimizer={args.optimizer}")
 
-    # 构建检查：不训练也能发现 yaml/通道错误
     model_obj = YOLO(args.model).model
     n_params = sum(p.numel() for p in model_obj.parameters()) / 1e6
     print(f"模型参数量  : {n_params:.3f} M")
