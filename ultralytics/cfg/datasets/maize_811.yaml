@@ -1,4 +1,4 @@
-path: /home/zhengyuhan/YOLO26/datasets/maize
+path: /your/path/to/datasets/maize
 
 train: train/images
 val: valid/images
