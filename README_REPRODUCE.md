@@ -403,26 +403,14 @@ The `reference_results/` directory contains:
 
 ### Known consistency notes
 
-1. **RTMDet Mask AP50–95:** the provided pipeline reproducibly returns **56.73**. 
-2. **Small re-evaluation deviations:** the fresh server audit differs from the archived manuscript values by at most 0.50 percentage point for any YOLO metric; most differences are below 0.10. Both result sets are included so that readers can distinguish archived paper values from a fresh rerun.
-3. **Single-seed results:** the paper reports one seed (42) on one fixed split. No standard deviation is available, so small differences should not be over-interpreted.
-4. **P/R comparability:** P and R are measured at model-specific best-F1 operating points. Compare F1 or AP across models rather than ranking models by P alone.
+1. **Small re-evaluation deviations:** the fresh server audit differs from the archived manuscript values by at most 0.50 percentage point for any YOLO metric; most differences are below 0.10. Both result sets are included so that readers can distinguish archived paper values from a fresh rerun.
+2. **Single-seed results:** the paper reports one seed (42) on one fixed split. No standard deviation is available, so small differences should not be over-interpreted.
+3. **P/R comparability:** P and R are measured at model-specific best-F1 operating points. Compare F1 or AP across models rather than ranking models by P alone.
 
 ---
 
-## 8. Portability changes in this snapshot
 
-Compared with the original server working directory, this package includes the following reproducibility fixes:
-
-- `train_code/eval_811.py` reports fused parameter counts, maps historical `LSKA` labels to `PGSA-SPPF`, and recognises the bundled paper checkpoints directly;
-- `train_code/train_811.py` defaults to the proposed combined model and documents the 400-epoch / no-early-stopping protocol;
-- helper scripts derive the repository root dynamically instead of hard-coding `/home/zhengyuhan/MaizeProj`;
-- the RTMDet 400-epoch configuration uses repository-relative paths for the pretrained checkpoint and dataset;
-- large datasets, training runs, visualization outputs, caches, and IDE files are excluded.
-
----
-
-## 9. Suggested verification order
+## 8. Suggested verification order
 
 1. Run the four YOLO26 dry-runs and confirm that all configurations load.
 2. Use the bundled trained checkpoints listed in Section 1, or retrain and place the outputs at the same paths.
