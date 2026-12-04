@@ -60,8 +60,6 @@ Full instructions are in [`README_REPRODUCE.md`](README_REPRODUCE.md), including
 - All YOLO-based models were trained for 400 epochs with `patience=0`, batch size 64, image size 640, and seed 42.
 - P and R are read at the best-F1 operating point; AP values are computed from the full precision–recall curve.
 - Parameter counts use the fused inference convention.
-- Historical run names may contain `LSKA`; the module was renamed to **PGSA-SPPF** for the paper, and compatibility aliases are preserved for loading old checkpoints.
-- Five-fold scripts, `run_all.sh`, and fixed-confidence evaluation scripts are not the paper protocol and are excluded from this release.
 
 ---
 
