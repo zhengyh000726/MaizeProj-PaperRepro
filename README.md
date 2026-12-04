@@ -52,8 +52,6 @@ Full instructions are in [`README_REPRODUCE.md`](README_REPRODUCE.md), including
 - efficiency and parameter-count reproduction;
 - known consistency notes and reference outputs.
 
-RTMDet-specific details are in [`README_REPRODUCE_RTMDET.md`](README_REPRODUCE_RTMDET.md) and [`rtmdet_deploy/README_REPRODUCE_RTMDET.md`](rtmdet_deploy/README_REPRODUCE_RTMDET.md).
-
 ---
 
 ## Notes
