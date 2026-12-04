@@ -1,27 +1,5 @@
 #!/usr/bin/env python
 # -*- coding: utf-8 -*-
-"""对比实验训练：YOLOv8n-seg / YOLO11n-seg（玉米幼株与杂草实例分割，固定 8:1:1 划分）。
-
-用法（服务器）：
-    python train_contrast.py --device 0                       # 默认跑 v8n-seg + 11n-seg
-    python train_contrast.py --models yolov8n-seg --device 0  # 只跑其中一个
-    python train_contrast.py --dry-run --device cpu           # 只构建模型核对参数量
-
-与 train_811.py 的关系：训练口径完全一致（epochs=400 / patience=0 / batch=64 /
-seed=42 / cos_lr / warmup_bias_lr=0 / close_mosaic=10 / cache=ram / deterministic），
-只是把模型从 yolo26-seg 换成官方 v8 / 11 的 n 尺度 seg 结构 + 对应 COCO 预训练权重，
-用于论文的对比实验（comparison models）表。
-
-说明：
-- run 目录：runs/contrast811/{tag}_811_s{seed}（与 runs/maize811 分开，避免混入 eval_811.py 的全量扫描）
-- 训练结束后自动在 valid 上评估并保存 {run}_result.json（字段与 train_811.py 一致）
-- test 集评估：python train_code/eval_811.py --weights runs/contrast811/* --splits test
-- scale 说明：yolov8-seg.yaml / yolo11-seg.yaml 的 scales 字典首项都是 n，
-  未在文件名中指定 scale 时 parse_model 默认取 'n'（会打一条 warning，属预期行为）；
-  训练前会打印参数量供核对（v8n-seg ≈ 3.4M，11n-seg ≈ 2.9M）
-- optimizer 沿用 auto：400 轮 × 12 iters = 4800 < 10000 → AdamW，与 runs/maize811 的 400 轮口径相同
-"""
-
 from __future__ import annotations
 
 import argparse
@@ -31,17 +9,15 @@ import sys
 import traceback
 from pathlib import Path
 
-# 项目根 = train_code 的上一级；保证用本项目内裁剪版的 ultralytics
 ROOT = Path(__file__).resolve().parents[1]
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
-import ultralytics  # noqa: E402  (必须在 sys.path 注入之后 import)
+import ultralytics
 
 from ultralytics import YOLO  # noqa: E402
 
 
-# 对比模型注册表：tag -> (结构 yaml, COCO 预训练权重)
 MODELS: dict[str, tuple[str, str]] = {
     "yolov8n-seg": ("ultralytics/cfg/models/v8/yolov8-seg.yaml", "weights/yolov8n-seg.pt"),
     "yolo11n-seg": ("ultralytics/cfg/models/11/yolo11-seg.yaml", "weights/yolo11n-seg.pt"),
@@ -49,7 +25,6 @@ MODELS: dict[str, tuple[str, str]] = {
 
 
 def rel2abs(p: str | Path) -> str:
-    """相对路径按项目根解析，绝对路径原样返回。"""
     q = Path(p)
     return str(q if q.is_absolute() else (ROOT / q).resolve())
 
@@ -98,7 +73,6 @@ def prepare_run_dir(path: Path, overwrite: bool) -> None:
 
 def train_one(tag: str, model_yaml: str, pretrained: str, args: argparse.Namespace,
               name: str) -> tuple[Path, float]:
-    """训练单个对比模型，返回 (best.pt 路径, 参数量 M)。"""
     run_dir = args.project_abs / name
     prepare_run_dir(run_dir, args.overwrite)
 
@@ -219,7 +193,7 @@ def main() -> None:
             best, n_params = train_one(tag, model_yaml, pretrained, args, run_name)
         except SystemExit:
             raise
-        except Exception as e:  # 一个模型失败不影响后续模型
+        except Exception as e:
             failed[tag] = f"{type(e).__name__}: {e}"
             traceback.print_exc()
             continue
