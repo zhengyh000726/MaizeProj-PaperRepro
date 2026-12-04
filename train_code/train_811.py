@@ -5,6 +5,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 import shutil
 import sys
 from pathlib import Path
@@ -159,6 +160,9 @@ def print_metrics(m: dict, name: str) -> None:
 
 def main() -> None:
     args = parse_args()
+    # Ultralytics 把 data yaml 里的相对 path 按当前工作目录解析；统一切到项目根，
+    # 保证 `path: datasets/maize` 无论从哪个 cwd 启动都指向仓库内同一数据集。
+    os.chdir(ROOT)
     args.model = rel2abs(args.model)
     args.data = rel2abs(args.data)
     args.pretrained = rel2abs(args.pretrained)

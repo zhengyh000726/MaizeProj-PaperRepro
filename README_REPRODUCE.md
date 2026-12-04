@@ -138,15 +138,24 @@ mkdir -p datasets/maize/annotations
 cp rtmdet_deploy/annotations/*.json datasets/maize/annotations/
 ```
 
-Edit `ultralytics/cfg/datasets/maize_811.yaml` and change `path` to the absolute path of your dataset, or create a new YAML with the same fields:
+The data YAML already uses a repository-relative path, so **no editing is required** when the dataset is placed at the location shown above:
 
 ```yaml
-path: /absolute/path/to/datasets/maize
+# ultralytics/cfg/datasets/maize_811.yaml
+path: datasets/maize
 train: train/images
 val: valid/images
 test: test/images
 nc: 2
 names: ['maize', 'weed']
+```
+
+`train`, `val`, and `test` are resolved relative to `path`. Ultralytics resolves a relative `path` against the **current working directory**, not against the YAML file location; therefore run all commands from the repository root. Both training scripts additionally switch to the repository root at startup, so `datasets/maize` is found even when a script is launched from a subdirectory. Do not use `../datasets/maize` — from the repository root that resolves to a directory **outside** the repository.
+
+If your dataset is stored elsewhere, point `--data` at your own YAML with an absolute `path` instead of editing the bundled file:
+
+```bash
+python train_code/train_811.py --data /absolute/path/to/my_dataset.yaml --device 0
 ```
 
 ---
@@ -287,11 +296,7 @@ Evaluation uses `imgsz=640`, `batch=16`, `conf=0.001`, `iou=0.7`, and `max_det=3
 
 ### 5.3 RTMDet under the same validator
 
-RTMDet is evaluated by injecting its predictions into the same Ultralytics `SegmentationValidator` used for the YOLO models. The full three-step procedure is documented in:
-
-```text
-rtmdet_deploy/README_REPRODUCE_RTMDET.md
-```
+RTMDet is evaluated by injecting its predictions into the same Ultralytics `SegmentationValidator` used for the YOLO models. The three-step procedure is implemented in `rtmdet_deploy/ultra_inject.py` (`--mode canvas` / `--mode rtmdet` / `--mode npz`):
 
 In short:
 

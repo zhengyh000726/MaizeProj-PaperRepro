@@ -1,4 +1,4 @@
-path: /your/path/to/datasets/maize
+path: datasets/maize
 
 train: train/images
 val: valid/images
