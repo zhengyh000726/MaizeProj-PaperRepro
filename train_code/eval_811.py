@@ -12,7 +12,7 @@ PROJECT = Path(__file__).resolve().parent.parent
 if str(PROJECT) not in sys.path:
     sys.path.insert(0, str(PROJECT))
 
-from ultralytics import YOLO  # noqa: E402
+from ultralytics import YOLO
 
 TASKS = ("box", "mask") 
 CLASSES = ("all", "maize", "weed")
@@ -26,7 +26,6 @@ TABLE_KEYS = [
     ("mask_weed_mAP50-95", "Mask weed 50-95"),
     ("mask_weed_mAP50", "Mask weed m50"),
 ]
-# HTML P/R 分解表（只用 test）
 PR_KEYS = [
     ("mask_all_P", "Mask all P"),
     ("mask_all_R", "Mask all R"),
@@ -96,9 +95,6 @@ def resolve_weights(raw):
 
 
 def run_name_of(wp):
-    """runs/maize811/xxx/weights/best.pt -> xxx"""
-    # 历史 run 目录：runs/.../<run>/weights/best.pt -> <run>
-    # 随论文发布的命名权重：weights/<model>_811_s42.pt -> <model>_811_s42
     if wp.name == "best.pt" and wp.parent.name == "weights":
         return wp.parent.parent.name
     return wp.stem
@@ -123,7 +119,6 @@ def list_images(img_dir):
 
 
 def write_yaml(img_dir, names, dst):
-    """val 直接指向图像目录（绝对路径），ultralytics 会按 ../labels 自动配对标注。"""
     dst.parent.mkdir(parents=True, exist_ok=True)
     dst.write_text(
         f"path: {img_dir.parent.as_posix()}\n"
@@ -159,7 +154,6 @@ def evaluate(model, yaml_file, split, out_dir, run, args):
     try:
         return model.val(device=args.device, **kw)
     except (NotImplementedError, RuntimeError) as e:
-        # 本地 torchvision 缺 CUDA nms 时的回退
         if args.device == "cpu":
             raise
         print(f"[warn] device={args.device} 不可用（{type(e).__name__}），改用 CPU 重跑")
@@ -228,7 +222,6 @@ def render_html(rows, splits, base_run, args, n_img, out_path):
             + "".join(f"<th>{lab}</th>" for _, lab in PR_KEYS)
             + "</tr></thead><tbody>" + "".join(pr_rows) + "</tbody></table>")
 
-    # 逐类明细（每个 split：模型 × all/maize/weed × box/mask × P R mAP50 mAP50-95）
     PC_TASKS = [("box", "BoxP", "P"), ("box", "BoxR", "R"),
                 ("box", "Box50", "mAP50"), ("box", "Box95", "mAP50-95"),
                 ("mask", "MskP", "P"), ("mask", "MskR", "R"),
