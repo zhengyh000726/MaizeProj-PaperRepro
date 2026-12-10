@@ -1,8 +1,3 @@
-# Ultralytics 🚀 AGPL-3.0 License - https://ultralytics.com/license
-# YOLO26n-seg + PGSA（大核可分离注意力）
-# 对照: yolo26-seg.yaml（完全相同，仅 layer 9 的 SPPF 换成 PGSA_SPPF）
-# 注意: 这是单变量消融配置，头仍是默认 Segment26 [nc, 32, 256]，不要与 LiteHead 混用。
-
 nc: 2
 end2end: True
 reg_max: 1
@@ -23,7 +18,7 @@ backbone:
   - [-1, 2, C3k2, [512, True]]
   - [-1, 1, Conv, [1024, 3, 2]]
   - [-1, 2, C3k2, [1024, True]]
-  - [-1, 1, PGSA_SPPF, [1024, 5, 3, True, 7]] # 9, SPPF + PGSA(k=7)
+  - [-1, 1, PGSA_SPPF, [1024, 5, 3, True, 7]]
   - [-1, 2, C2PSA, [1024]]
 
 head:
