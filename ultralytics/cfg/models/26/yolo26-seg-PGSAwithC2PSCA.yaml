@@ -19,7 +19,7 @@ backbone:
   - [-1, 1, Conv, [1024, 3, 2]]
   - [-1, 2, C3k2, [1024, True]]
   - [-1, 1, PGSA_SPPF, [1024, 5, 3, True]]
-  - [-1, 2, C2PSCA, [1024]] # 10: C2PSA -> C2PSCA（坐标注意力变体）
+  - [-1, 2, C2PSCA, [1024]]
 
 head:
   - [-1, 1, nn.Upsample, [None, 2, "nearest"]]
