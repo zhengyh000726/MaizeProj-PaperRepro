@@ -1,16 +1,4 @@
 # -*- coding: utf-8 -*-
-"""
-消融四配置的 fused 口径算力（与 fused Params 配套）
-==================================================
-输出：raw params / fused params / MACs(raw) / MACs(fused) / GFLOPs(fused)
-
-fused 定义与主表一致：Conv/BN 折叠 + 删除推理未使用的 one2one 分支。
-fuse() 由 ultralytics 自带实现（训练仓库 ~/MaizeProj/ultralytics 会删分支）。
-
-用法：
-  cd ~/MaizeProj
-  python rtmdet_deploy/ablation_macs.py --out rtmdet_deploy/repro/ablation_macs.json
-"""
 import argparse
 import copy
 import json

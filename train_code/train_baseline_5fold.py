@@ -1,19 +1,5 @@
 #!/usr/bin/env python
 # -*- coding: utf-8 -*-
-"""YOLO26n-seg 基线训练（玉米幼株与杂草实例分割，5-fold CV）。
-
-用法（服务器）：
-    python train_baseline_5fold.py --fold 0 --seed 0 --device 0
-
-说明：
-- 模型：ultralytics/cfg/models/26/yolo26-seg.yaml（官方默认结构，n 尺度由权重决定）
-- 预训练权重：weights/yolo26n-seg.pt（COCO 预训练，加载 backbone 权重做迁移）
-- 数据：ultralytics/cfg/datasets/maize_fold{fold}.yaml（2 类：maize / weed）
-- 除显式列出的超参外，其余全部走 ultralytics 默认值，保证是"干净"的基线
-- 训练结束后自动在对应 fold 的 val 上评估，并保存指标 JSON
-
-后续所有改进模型（如 LiteHead）都应与本脚本产出的基线在同一 fold/seed 下对比。
-"""
 
 from __future__ import annotations
 
@@ -23,19 +9,16 @@ import shutil
 import sys
 from pathlib import Path
 
-# 项目根 = train_code 的上一级；无论从哪里启动，都保证用本项目内裁剪版的 ultralytics，
-# 而不是被服务器上 editable 安装的旧仓库（~/YOLO26）抢走 import。
 ROOT = Path(__file__).resolve().parents[1]
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
-import ultralytics  # noqa: E402  (必须在 sys.path 注入之后 import)
+import ultralytics  # noqa: E402
 
 from ultralytics import YOLO  # noqa: E402
 
 
 def rel2abs(p: str | Path) -> str:
-    """相对路径按项目根解析，绝对路径原样返回。"""
     q = Path(p)
     return str(q if q.is_absolute() else (ROOT / q).resolve())
 
@@ -167,7 +150,6 @@ def print_metrics(m: dict, name: str) -> None:
 
 def main() -> None:
     args = parse_args()
-    # 所有路径统一按项目根解析，脚本从任何 cwd 启动都一致
     args.model = rel2abs(args.model)
     args.data = rel2abs(args.data or f"ultralytics/cfg/datasets/maize_fold{args.fold}.yaml")
     args.pretrained = rel2abs(args.pretrained)
@@ -184,7 +166,6 @@ def main() -> None:
     print(f"fold/seed   : {args.fold} / {args.seed}")
     print(f"epochs      : {args.epochs}, imgsz={args.imgsz}, batch={args.batch}, optimizer={args.optimizer}")
 
-    # 构建检查：不训练也能发现 yaml/通道错误
     baseline_model = YOLO(args.model).model
     n_params = sum(p.numel() for p in baseline_model.parameters()) / 1e6
     print(f"模型参数量  : {n_params:.3f} M")

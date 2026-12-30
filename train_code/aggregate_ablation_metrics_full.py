@@ -1,21 +1,4 @@
 # -*- coding: utf-8 -*-
-"""消融实验 (论文 Table 7/8 口径) 的 3 种子 mean±std 汇总表 —— Box + Mask 完整版。
-
-与 aggregate_ablation_metrics.py 同源，唯一区别是把 task 维度展开为 box / mask，
-补齐原表只有 Mask 指标的缺口。原有 ablation_mean_std.* 产物不被覆盖。
-
-4 个变体 × 3 个随机种子 (42/0/1) × (Box / Mask) × (all / maize / weed)，
-指标 P/R/F1/AP50/AP50-95。
-数据来源（全部为同口径 eval_811.py 的 test 评估产物，本脚本只读）:
-  - runs/test_eval/ablation_seeds/eval_s42_server.json  服务器同口径 s42 的 4 个消融变体（权威源）
-  - runs/test_eval/seeds_3seed/eval.json           Baseline / DAFE-YOLO 的 s0、s1
-  - runs/test_eval/ablation_seeds/eval.json        新补的 C2PSCA / LSKA 的 s0、s1
-注意：本地 runs/test_eval/811/eval.json 是早期本地消融（ epochs 454/361/277/252，Windows 路径权重），
-与 3-seed 口径不同，不能作为 s42 来源；服务器版 s42 最后加载以覆盖之。
-Params (M) 取 rtmdet_deploy/repro/ablation_params.json 的 fused 值，不随种子变化。
-F1 = 2PR/(P+R)；std 为跨种子样本标准差 (ddof=1)，n=3。
-输出 ablation_mean_std_full.csv / .json / .html 到 runs/test_eval/seeds_3seed/。
-"""
 import csv
 import json
 import statistics as st
@@ -51,7 +34,6 @@ def f1(p, r):
 
 def load_rows():
     rows = {}
-    # 本地 811/eval.json 为早期旧消融，口径不同；服务器同口径 s42 放最后覆盖
     for p in (EVAL_DIR / "811/eval.json",
               EVAL_DIR / "seeds_3seed/eval.json",
               EVAL_DIR / "ablation_seeds/eval.json",
@@ -63,11 +45,10 @@ def load_rows():
 
 
 def load_params():
-    p = ROOT / "rtmdet_deploy/repro/ablation_params.json"
+    p = ROOT / "tools/repro/ablation_params.json"
     if p.exists():
         d = json.loads(p.read_text(encoding="utf-8"))
         return {m["name"]: round(m["fused"] / 1e6, 3) for m in d["models"]}
-    # 本地未同步该 json 时，从已核对过的原汇总表读取 variant -> params_M
     with (OUT_DIR / "ablation_mean_std.csv").open(encoding="utf-8-sig") as f:
         return {PARAM_NAME[r["variant"]]: float(r["params_M"]) for r in csv.DictReader(f)}
 
@@ -125,7 +106,7 @@ def write_json(records):
         sources=["runs/test_eval/ablation_seeds/eval_s42_server.json",
                  "runs/test_eval/seeds_3seed/eval.json",
                  "runs/test_eval/ablation_seeds/eval.json",
-                 "rtmdet_deploy/repro/ablation_params.json"],
+                 "tools/repro/ablation_params.json"],
         records=records), indent=2, ensure_ascii=False), encoding="utf-8")
     return p
 

@@ -1,23 +1,5 @@
 #!/usr/bin/env python
 # -*- coding: utf-8 -*-
-"""消融实验 Box / Mask 两张表的点棒图（论文用，风格与 plot_pr_curves.py 一致）。
-
-数据源（只读）：runs/test_eval/seeds_3seed/ablation_mean_std_full.csv
-  2 task (box/mask) x 3 scope (All/Maize/Weed) x 4 variant x 5 metric，
-  每条为 3 seeds (42/0/1) 的 mean 与样本标准差 std。
-
-「点棒图」按两种常见理解各出一版：
-  Ablation_dotbar      棒棒糖 + 误差棒：淡色细棒从面板纵轴下界绘至均值，
-                       端点为圆点，并叠加 ±std 误差棒
-  Ablation_dotwhisker  纯点须图：只有均值点与 ±std 误差棒，无长棒
-
-布局沿用 PR 曲线拼图：行 = box/mask，列 = All/Maize/Weed，共 2x3 六面板。
-每面板横轴为 5 个指标，组内 4 个变体用统一配色/标记区分，共享底部图例；
-同一列上下两行共用纵轴范围，便于直接对照 box 与 mask。
-
-字体、字号、虚线网格、配色直接复用 plot_pr_curves.setup_style / STYLE 中的
-既有颜色，与前面几组图完全一致。
-"""
 import csv
 from pathlib import Path
 
@@ -41,7 +23,6 @@ VLABEL = {
     "+C2PSCA": "+C2PSCA",
     "DAFE-YOLO": "DAFE-YOLO (Ours)",
 }
-# 取自 plot_pr_curves.STYLE 的既有配色，保证与前几组图一致
 VCOLOR = {
     "Baseline": "#1A1A1A",
     "+GSA-SPPF": "#1F77B4",
@@ -60,7 +41,6 @@ TASKS = ["box", "mask"]
 SCOPES = ["all", "maize", "weed"]
 SCOPE_TITLE = {"all": "All categories", "maize": "Maize seedlings", "weed": "Weeds"}
 PANELS = [(t, s) for t in TASKS for s in SCOPES]
-# 同一 scope 的 box/mask 两行共用纵轴（覆盖 mean +/- std 的全范围）
 YRANGE = {
     "all": (55, 90, 5),
     "maize": (75, 100, 5),
@@ -152,7 +132,6 @@ def main():
           (len(data), len(TASKS) * len(SCOPES) * len(VARIANTS) * len(METRICS)), flush=True)
     make_figure(data, True, "Ablation_dotbar")
     make_figure(data, False, "Ablation_dotwhisker")
-    # 与图同源的长表，便于复现
     with (OUT / "ablation_dotbar_data.csv").open("w", newline="", encoding="utf-8") as f:
         w = csv.writer(f)
         w.writerow(["task", "scope", "metric", "variant", "mean", "std"])

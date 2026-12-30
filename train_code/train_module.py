@@ -1,44 +1,5 @@
 #!/usr/bin/env python
 # -*- coding: utf-8 -*-
-"""通用新增模块训练脚本（YOLO26-seg / 玉米-杂草实例分割）。
-
-一个脚本跑完所有训练流程：任意模型配置 yaml + 任意 fold/seed 组合 + 可选基线对照 +
-指标汇总导出。模型结构由 `--model` 指定，脚本本身与具体模块无关。
-
-常用示例
---------
-1) 训练基线（单折单种子，结束自动评估）：
-    python train_module.py --model ultralytics/cfg/models/26/yolo26-seg.yaml --fold 0
-
-2) 训练新模块并与基线对照（每个 fold/seed 自动复用已有基线权重，没有才训练）：
-    python train_module.py \
-        --model ultralytics/cfg/models/26/yolo26-seg-P2P3Gate.yaml \
-        --baseline-model ultralytics/cfg/models/26/yolo26-seg.yaml \
-        --tag P2P3Gate --fold 0 --seed 0
-
-3) 全 5 折 × 3 个种子（结果自动汇总 mean±std，并落盘 summary.json）：
-    python train_module.py --model .../yolo26-seg-P2P3Gate.yaml \
-        --baseline-model .../yolo26-seg.yaml --tag P2P3Gate \
-        --folds 0,1,2,3,4 --seeds 0,1,2 --device 0
-
-4) 只评估已有权重（不训练）：
-    python train_module.py --eval-only --weights runs/maize/xxx/weights/best.pt --fold 0
-
-5) 断点续训：
-    python train_module.py --resume runs/maize/<run>/weights/last.pt
-
-6) 只验证配置/通道是否正确（不训练）：
-    python train_module.py --model .../yolo26-seg-P2P3Gate.yaml --dry-run
-
-约定
-----
-- 路径：相对路径一律按项目根解析，脚本从任何 cwd 启动都一致。
-- 预训练：`--pretrained` 默认 weights/yolo26n-seg.pt，仅当 --model 是 .yaml 时使用。
-- 优化器：默认 optimizer=auto（不传 lr0），由 ultralytics 按总迭代数决定
-  （>10000 步选 MuSGD，否则 AdamW）；手动指定 --optimizer 时建议同时给 --lr0。
-- 超参：显式写死的只有 cos_lr=True 与 close_mosaic（与既往 pilot 实验保持一致），
-  其余全部走 ultralytics 默认值，避免基线被无意改动。
-"""
 
 from __future__ import annotations
 
@@ -49,13 +10,11 @@ import statistics
 import sys
 from pathlib import Path
 
-# 项目根 = train_code 的上一级；无论从哪里启动，都保证用本项目内裁剪版的 ultralytics，
-# 而不是被服务器上 editable 安装的旧仓库（~/YOLO26）抢走 import。
 ROOT = Path(__file__).resolve().parents[1]
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
-import ultralytics  # noqa: E402  (必须在 sys.path 注入之后 import)
+import ultralytics  # noqa: E402
 
 from ultralytics import YOLO  # noqa: E402
 
@@ -68,14 +27,12 @@ METRIC_KEYS = [
 
 
 # --------------------------------------------------------------------------------------
-# 参数
 # --------------------------------------------------------------------------------------
 def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     p = argparse.ArgumentParser(
         description="通用 YOLO26-seg 训练脚本：任意模型 yaml + 多折多种子 + 可选基线对照",
         formatter_class=argparse.ArgumentDefaultsHelpFormatter,
     )
-    # 模型与数据
     p.add_argument("--model", default="ultralytics/cfg/models/26/yolo26-seg-PGSAwithC2PSCA.yaml",
                    help="模型配置 yaml（或 .pt 权重）路径")
     p.add_argument("--data", default=None,
@@ -83,7 +40,6 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     p.add_argument("--folds", default="4", help="折号列表，逗号分隔，如 0,1,2,3,4")
     p.add_argument("--seeds", default="0", help="随机种子列表，逗号分隔，如 0,1,2")
 
-    # 训练超参
     p.add_argument("--epochs", type=int, default=1000)
     p.add_argument("--imgsz", type=int, default=640)
     p.add_argument("--batch", type=int, default=64)
@@ -105,11 +61,9 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     p.add_argument("--no-amp", dest="amp", action="store_false")
     p.add_argument("--deterministic", dest="deterministic", action="store_true", default=True)
     p.add_argument("--no-deterministic", dest="deterministic", action="store_false")
-    # 额外透传：任意 ultralytics 训练参数，如 --extra degrees=10 --extra shear=5
     p.add_argument("--extra", nargs="*", default=None,
                    help="额外的 ultralytics 训练参数，形如 key=value（可多个）")
 
-    # 输出与对照
     p.add_argument("--project", default="runs/maize")
     p.add_argument("--tag", default=None,
                    help="实验标签（用于 run 目录名/结果文件名）；默认从模型 yaml 名自动推导")
@@ -120,7 +74,6 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     p.add_argument("--train-baseline", action="store_true",
                    help="强制重新训练基线（默认优先复用同名 run）")
 
-    # 模式
     p.add_argument("--resume", default=None, help="从 checkpoint 续训（weights/last.pt）")
     p.add_argument("--eval-only", action="store_true", help="只评估，不训练")
     p.add_argument("--weights", default=None, help="配合 --eval-only 使用：待评估权重路径")
@@ -130,10 +83,8 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
 
 
 # --------------------------------------------------------------------------------------
-# 小工具
 # --------------------------------------------------------------------------------------
 def rel2abs(p: str | Path) -> str:
-    """相对路径按项目根解析，绝对路径原样返回。"""
     q = Path(p)
     return str(q if q.is_absolute() else (ROOT / q).resolve())
 
@@ -150,7 +101,6 @@ def parse_int_list(s: str) -> list[int]:
 
 
 def derive_tag(model_path: str) -> str:
-    """从模型 yaml 名推导实验标签：yolo26-seg-P2P3Gate -> P2P3Gate；yolo26-seg -> baseline。"""
     stem = Path(model_path).stem
     for prefix in ("yolo26-seg-", "yolo26-", "yolo26n-seg", "yolo26-seg"):
         if stem.startswith(prefix) and len(stem) > len(prefix):
@@ -159,7 +109,6 @@ def derive_tag(model_path: str) -> str:
 
 
 def parse_extra(items: list[str] | None) -> dict:
-    """把 ['degrees=10', 'shear=5'] 解析成 {'degrees': 10.0, 'shear': 5.0}。"""
     out: dict = {}
     for it in items or []:
         if "=" not in it:
@@ -180,7 +129,6 @@ def prepare_run_dir(path: Path, overwrite: bool) -> None:
 
 
 # --------------------------------------------------------------------------------------
-# 训练 / 评估
 # --------------------------------------------------------------------------------------
 def make_train_args(args: argparse.Namespace, data_yaml: str, seed: int, name: str) -> dict:
     kw = {
@@ -203,12 +151,10 @@ def make_train_args(args: argparse.Namespace, data_yaml: str, seed: int, name: s
         "name": name,
         "exist_ok": False,
     }
-    # 只在显式指定时覆盖，避免无意改动 ultralytics 默认超参
     if args.lr0 is not None:
         kw["lr0"] = args.lr0
     if args.momentum is not None:
         kw["momentum"] = args.momentum
-    # 预训练权重只在模型是 yaml 时传入；传 none 表示从头训练
     if Path(args.model).suffix.lower() in {".yaml", ".yml"}:
         if str(args.pretrained).lower() not in {"none", "false", "0", ""}:
             kw["pretrained"] = args.pretrained
@@ -261,7 +207,6 @@ def evaluate(weights: Path, args: argparse.Namespace, data_yaml: str, name: str)
 
 
 # --------------------------------------------------------------------------------------
-# 打印
 # --------------------------------------------------------------------------------------
 def fmt(v: float) -> str:
     return f"{v:.4f}" if isinstance(v, (int, float)) and v == v else "—"
@@ -291,7 +236,6 @@ def print_compare(base: dict, other: dict, tag: str, fold: int, seed: int) -> No
 
 
 def print_summary(rows: list[dict], tag: str) -> None:
-    """多折/多种子结果汇总（mean ± std，以及相对基线的配对差值）。"""
     if len(rows) <= 1:
         return
     print("\n" + "#" * 88)
@@ -319,11 +263,9 @@ def print_summary(rows: list[dict], tag: str) -> None:
 
 
 # --------------------------------------------------------------------------------------
-# 基线权重获取
 # --------------------------------------------------------------------------------------
 def find_baseline_weights(args: argparse.Namespace, seed: int, fold: int,
                           data_yaml: str) -> Path | None:
-    """优先复用已有基线权重；没有则返回 None（调用方决定是否训练）。"""
     if args.baseline_run:
         w = Path(rel2abs(args.baseline_run)) / "weights" / "best.pt"
         if not w.exists():
@@ -345,12 +287,10 @@ def find_baseline_weights(args: argparse.Namespace, seed: int, fold: int,
 
 
 # --------------------------------------------------------------------------------------
-# 主流程
 # --------------------------------------------------------------------------------------
 def main(argv: list[str] | None = None) -> None:
     args = parse_args(argv)
 
-    # 路径与目录
     args.model = rel2abs(args.model)
     if args.baseline_model:
         args.baseline_model = rel2abs(args.baseline_model)
@@ -377,7 +317,6 @@ def main(argv: list[str] | None = None) -> None:
         exists = Path(args.pretrained).exists()
         print(f"预训练权重  : {args.pretrained}  -> {'存在' if exists else '不存在!'}")
 
-    # ---- 只评估 ----
     if args.eval_only:
         if not args.weights:
             raise SystemExit("--eval-only 需要同时提供 --weights")
@@ -392,7 +331,6 @@ def main(argv: list[str] | None = None) -> None:
         _dump(args, tag, rows, folds, seeds)
         return
 
-    # ---- 断点续训 ----
     if args.resume:
         ckpt = rel2abs(args.resume)
         print(f"从 checkpoint 续训：{ckpt}")
@@ -401,7 +339,6 @@ def main(argv: list[str] | None = None) -> None:
         print(f"续训结束，save_dir={model.trainer.save_dir}")
         return
 
-    # ---- 构建检查（不训练也能发现 yaml/通道错误）----
     built = YOLO(args.model).model
     n_params = sum(p.numel() for p in built.parameters()) / 1e6
     print(f"模型参数量  : {n_params:.3f} M")
@@ -411,7 +348,6 @@ def main(argv: list[str] | None = None) -> None:
         print("[dry-run] 只构建模型，不训练。")
         return
 
-    # ---- 多折 × 多种子主循环 ----
     rows: list[dict] = []
     for fold in folds:
         data_yaml = rel2abs(args.data or f"ultralytics/cfg/datasets/maize_fold{fold}.yaml")
@@ -450,7 +386,6 @@ def main(argv: list[str] | None = None) -> None:
 
 def _dump(args: argparse.Namespace, tag: str, rows: list[dict],
           folds: list[int], seeds: list[int]) -> None:
-    """把本次所有 run 汇总成一个 summary.json，便于直接进论文表格/画图。"""
     summary = {
         "tag": tag,
         "model": args.model,

@@ -1,20 +1,4 @@
 # -*- coding: utf-8 -*-
-"""
-五模型参数量统一重算（YOLO 侧四模型）
-=====================================
-统一口径：
-  raw   : 训练结构参数量（Conv/BN 未融合，含训练期全部参数）
-  fused : ultralytics 官方口径 —— Conv/BN 折叠 + 删除未使用的 one2one 分支
-          （YOLOv8n-seg / YOLO11n-seg 无 one2one 分支，fused 仅含 BN 折叠）
-
-同时输出每个模型 fuse() 的净减量、被删分支量，便于解释差值来源。
-
-用法：
-    cd ~/MaizeProj
-    PYTHONPATH=/home/zhengyuhan/MaizeProj \
-        ~/miniconda3/envs/yolo26/bin/python rtmdet_deploy/compare_params.py \
-        --out rtmdet_deploy/repro/compare_params_yolo.json
-"""
 
 import argparse
 import copy
@@ -46,7 +30,7 @@ def count(m):
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--out", default="rtmdet_deploy/repro/compare_params_yolo.json")
+    ap.add_argument("--out", default="tools/repro/compare_params_yolo.json")
     args = ap.parse_args()
 
     print(f"ultralytics = {ultralytics.__file__}")

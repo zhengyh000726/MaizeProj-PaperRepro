@@ -1,29 +1,5 @@
 #!/usr/bin/env python
 # -*- coding: utf-8 -*-
-"""模型复杂度 vs AP50 关系图（论文用，风格与 plot_pr_curves.py 完全一致）。
-
-样式：直接 from plot_pr_curves import setup_style / STYLE / LABELS / MODELS，
-因此字体（DejaVu Serif）、字号、虚线网格、配色与 PR 曲线拼图逐项一致。
-
-数据同源（均为已有产物，本脚本只读）：
-  - Params (M) / GFLOPs:
-      runs/test_eval/efficiency_6models/efficiency_6models.csv
-      同场次基准，640x640，batch=1，fused params，GFLOPs = 2 x MACs
-  - AP50 (All, 3-seed mean):
-      runs/test_eval/seeds_3seed/full_metrics_mean_std_no_rtmdet.csv
-      Ultralytics 官方验证器，随机种子 42 / 0 / 1 的均值
-
-布局（2x2 主图）：
-  行 = box-based / mask-based，列 = GFLOPs / Parameters(M)
-  与参考论文的 (a)(b) detection / (c)(d) segmentation 分组逻辑对应，
-  同时与 Table 4 / Table 5 的 box/mask 两套协议呼应。
-每面板 6 个模型散点 + 权衡趋势虚线 + 内嵌精确数值表；共享底部图例。
-
-输出：
-  Size_AP50_6models.{png,pdf,svg}   2x2 主图（推荐）
-  Size_AP50_1x4.{png,pdf,svg}      横排版，贴近参考图版式（无内嵌表）
-  size_ap_data.csv                 绘图数据长表
-"""
 import csv
 from pathlib import Path
 
@@ -40,9 +16,8 @@ HERE = Path(__file__).resolve().parent
 ROOT = HERE.parent
 OUT = ROOT / "visualization/size_ap"
 EFF = ROOT / "runs/test_eval/efficiency_6models/efficiency_6models.csv"
-MET = ROOT / "runs/test_eval/seeds_3seed/full_metrics_mean_std_no_rtmdet.csv"
+MET = ROOT / "runs/test_eval/seeds_3seed/full_metrics_mean_std_6models.csv"
 
-# 效率表 / 指标表里的模型名 -> MODELS 中的统一名
 ALIAS = {
     "DAFE-YOLO": "DAFE-YOLO",
     "YOLO26n-seg": "YOLO26n-seg",
@@ -75,7 +50,6 @@ MARKER = {
     "YOLOv5n-seg": "D",
     "YOLOv12n-seg": "v",
 }
-# 表格行与图例的统一顺序（用户指定）
 ORDER = ["DAFE-YOLO", "YOLO26n-seg", "YOLOv5n-seg",
          "YOLOv8n-seg", "YOLO11n-seg", "YOLOv12n-seg"]
 XKEYS = ["GFLOPs", "Params (M)"]
@@ -92,7 +66,6 @@ TITLE = {
     "box": "Box-based",
     "mask": "Mask-based",
 }
-# 内嵌表格统一放左上角：4 个面板在该区域均无数据点（见脚本校验输出）
 TABLE_BBOX = (0.028, 0.525, 0.370, 0.405)
 CANDIDATES = [
     (0, 9, "center", "bottom"), (0, -11, "center", "top"),
@@ -100,7 +73,6 @@ CANDIDATES = [
     (9, -9, "left", "top"), (-9, -9, "right", "top"),
     (0, 15, "center", "bottom"), (0, -17, "center", "top"),
 ]
-# Ours 优先放在点右侧，避免文字向左伸入左上角表格
 OURS_CANDIDATES = [
     (9, 3, "left", "bottom"), (9, -9, "left", "top"),
     (0, 9, "center", "bottom"), (0, -11, "center", "top"),
@@ -141,7 +113,6 @@ def overlap(a, b):
 
 
 def draw_inset_table(ax, data, task, xkey):
-    """手绘横线表格，贴近参考图：横线分组、Model 与数值列之间一条竖线。"""
     x0, y0, w, h = TABLE_BBOX
     rows = ORDER
     n = len(rows) + 1
@@ -155,11 +126,9 @@ def draw_inset_table(ax, data, task, xkey):
         ax.plot([x0, x0 + w], [y, y], transform=ax.transAxes,
                 color=color, linewidth=lw, clip_on=False, zorder=8)
 
-    # 表头与表底
     line(y0 + h, 1.0, "#333333")
     line(y0 + h - rh, 0.9, "#333333")
     line(y0, 0.9, "#333333")
-    # 列间竖线（Model 与数值区分隔）
     ax.plot([xb[1], xb[1]], [y0, y0 + h], transform=ax.transAxes,
             color="#666666", linewidth=0.6, clip_on=False, zorder=8)
 
@@ -191,7 +160,6 @@ def draw_panel(fig, ax, data, task, xkey, letter, inset=True):
     xs = [xval(data[m], xkey) for m in MODELS]
     ys = [yval(data[m], task) for m in MODELS]
 
-    # 不画点之间的连接虚线（用户要求），仅保留散点、标注与网格
     order = np.argsort(xs)
 
     for m in MODELS:
@@ -212,11 +180,9 @@ def draw_panel(fig, ax, data, task, xkey, letter, inset=True):
     ax.tick_params(direction="in", length=3)
     ax.set_title("(%s) %s" % (letter, TITLE[task]), pad=8)
 
-    # 内嵌表格先画，其矩形作为初始避让区，保证标注不压表格
     placed = []
     if inset:
         placed.append(draw_inset_table(ax, data, task, xkey))
-    # 点标注：候选位置自动避让，白底描边保证可读
     fig.canvas.draw()
     renderer = fig.canvas.get_renderer()
     axwin = ax.get_window_extent(renderer=renderer)
@@ -279,7 +245,6 @@ def main():
     OUT.mkdir(parents=True, exist_ok=True)
     data = load_data()
 
-    # 2x2 主图
     fig, axes = plt.subplots(2, 2, figsize=(12.0, 8.6), squeeze=False)
     tags = "abcd"
     for k, (task, xkey) in enumerate(PANELS):
@@ -290,7 +255,6 @@ def main():
                         wspace=0.24, hspace=0.34)
     save(fig, "Size_AP50_6models")
 
-    # 1x4 横排版（贴近参考图版式，不嵌表格）
     fig, axes = plt.subplots(1, 4, figsize=(16.5, 4.0), squeeze=False)
     for k, (task, xkey) in enumerate(PANELS):
         draw_panel(fig, axes[0][k], data, task, xkey, tags[k], inset=False)

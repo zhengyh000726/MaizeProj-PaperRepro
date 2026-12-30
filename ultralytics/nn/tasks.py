@@ -80,7 +80,7 @@ from ultralytics.nn.modules import (
     YOLOESegment26,
     v10Detect,
 )
-from ultralytics.nn.custom import C2PSCA, PGSA_SPPF, SPPF_LSKA  # 自定义缝合模块（PGSA_SPPF 为 SPPF_LSKA 的新名，旧名用于兼容旧 yaml/权重）
+from ultralytics.nn.custom import C2PSCA, PGSA_SPPF, SPPF_LSKA
 from ultralytics.utils import (
     DEFAULT_CFG_DICT,
     LOGGER,
@@ -1222,11 +1222,11 @@ def parse_model(d, ch, verbose=True):
             GhostBottleneck,
             SPP,
             SPPF,
-            PGSA_SPPF,  # Pyramid-Gated Strip Attention SPPF（自定义，原 SPPF_LSKA）
-            SPPF_LSKA,  # 历史别名，旧 yaml / 旧 checkpoint 仍按此名解析
+            PGSA_SPPF,
+            SPPF_LSKA,
             C2fPSA,
             C2PSA,
-            C2PSCA,  # C2PSA 的坐标注意力变体（自定义）
+            C2PSCA,
             DWConv,
             Focus,
             BottleneckCSP,
@@ -1269,7 +1269,7 @@ def parse_model(d, ch, verbose=True):
             C2fPSA,
             C2fCIB,
             C2PSA,
-            C2PSCA,  # C2PSA 的坐标注意力变体（自定义，含 repeat 参数 n）
+            C2PSCA,
             A2C2f,
         }
     )

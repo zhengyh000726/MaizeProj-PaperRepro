@@ -1,19 +1,4 @@
 # -*- coding: utf-8 -*-
-"""
-YOLO-seg 基线评估（与 RTMDet 完全同一口径）
-==========================================
-流程: ultralytics 推理导出 COCO 格式 predictions.json
-      -> 按 file_name 重映射 image_id 到本数据集 GT
-      -> pycocotools COCOeval 算 mask mAP50-95 / mAP50 / AR@100
-      -> conf=0.25、IoU>=0.5 贪心匹配算 P / R
-与 eval_pr_rtmdet.py 使用同一份 GT、同一套 pycocotools 代码, 保证可比。
-
-用法:
-    python eval_yolo_coco.py --weights best.pt \
-        --gt datasets/maize/annotations/test_coco.json \
-        --data runs/test_eval/811/data/test.yaml \
-        --out runs/unified_eval/yolov8n-seg.json --name yolov8n-seg
-"""
 import argparse
 import json
 from pathlib import Path

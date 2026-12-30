@@ -1,13 +1,4 @@
 # -*- coding: utf-8 -*-
-"""
-详细指标评估：All / maize / weed 三行的 P、R、mask mAP50、mask mAP50-95
-====================================================================
-口径与 comparison_table 完全一致:
-  - AP: pycocotools COCOeval(iouType=segm)
-  - P/R: conf>=0.25 且 mask IoU>=0.5 贪心一对一匹配(各类别内部)
-用法:
-    python detailed_eval.py --gt test_coco.json --dets xxx.json --out xxx_detailed.json
-"""
 import argparse
 import json
 from pathlib import Path
@@ -22,7 +13,6 @@ IOU_THR = 0.5
 
 
 def map_dets(gt, dets):
-    """兼容 ultralytics 导出（自带索引 image_id）: 按 file_name 重映射。"""
     name2id = {im["file_name"]: im["id"] for im in gt.imgs.values()}
     out = []
     for d in dets:
@@ -48,7 +38,6 @@ def ap_metrics(gt, dt, cat_ids=None):
 
 
 def pr_metrics(gt, dets, cat_id=None):
-    """conf=0.25, IoU>=0.5 贪心一对一匹配; cat_id=None 时跨类别(All)。"""
     tp = fp = 0
     gt_total = 0
     by_img = {}

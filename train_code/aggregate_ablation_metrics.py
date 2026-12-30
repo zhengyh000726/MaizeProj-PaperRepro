@@ -1,15 +1,4 @@
 # -*- coding: utf-8 -*-
-"""消融实验 (论文 Table 7/8 口径) 的 3 种子 mean±std 汇总表。
-
-4 个变体 × 3 个随机种子 (42/0/1) × Mask × (all / maize / weed)，指标 P/R/F1/AP50/AP50-95。
-数据来源（全部为同口径 eval_811.py 的 test 评估产物，本脚本只读）:
-  - runs/test_eval/811/eval.json                  s42 的 4 个消融变体
-  - runs/test_eval/seeds_3seed/eval.json           Baseline / DAFE-YOLO 的 s0、s1
-  - runs/test_eval/ablation_seeds/eval.json        新补的 C2PSCA / LSKA 的 s0、s1
-Params (M) 取 rtmdet_deploy/repro/ablation_params.json 的 fused 值（与论文 Table 7/8 一致），
-不随种子变化。F1 = 2PR/(P+R)；std 为跨种子样本标准差 (ddof=1)，n=3。
-输出 ablation_mean_std.csv / .json / .html 到 runs/test_eval/seeds_3seed/。
-"""
 import csv
 import json
 import statistics as st
@@ -53,7 +42,7 @@ def load_rows():
 
 
 def load_params():
-    p = ROOT / "rtmdet_deploy/repro/ablation_params.json"
+    p = ROOT / "tools/repro/ablation_params.json"
     d = json.loads(p.read_text(encoding="utf-8"))
     return {m["name"]: round(m["fused"] / 1e6, 3) for m in d["models"]}
 
@@ -107,7 +96,7 @@ def write_json(records):
                  "F1=2PR/(P+R); std ddof=1; Params(M) = fused params from ablation_params.json",
         sources=["runs/test_eval/811/eval.json", "runs/test_eval/seeds_3seed/eval.json",
                  "runs/test_eval/ablation_seeds/eval.json",
-                 "rtmdet_deploy/repro/ablation_params.json"],
+                 "tools/repro/ablation_params.json"],
         records=records), indent=2, ensure_ascii=False), encoding="utf-8")
     return p
 

@@ -5,7 +5,7 @@
     "runs/test_eval/ablation_seeds/eval_s42_server.json",
     "runs/test_eval/seeds_3seed/eval.json",
     "runs/test_eval/ablation_seeds/eval.json",
-    "rtmdet_deploy/repro/ablation_params.json"
+    "tools/repro/ablation_params.json"
   ],
   "records": [
     {

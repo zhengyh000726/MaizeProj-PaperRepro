@@ -1,14 +1,11 @@
 {
   "description": "6 models x 3 seeds (42/0/1) x box/mask x all/maize/weed, mean ± std (%), n=3",
-  "excluded": [
-    "RTMDet-Ins-Tiny"
-  ],
   "protocol": "ultralytics SegmentationValidator + SegmentMetrics (conf=0.001, iou=0.7, max_det=300, imgsz=640, rect=True); F1=2PR/(P+R); std ddof=1; same fixed 8:1:1 split; YOLOv5n-seg trained with official YOLOv5 v7.0 chain (AdamW/cos_lr/400e) and evaluated through the same injection metrics chain",
   "sources": [
     "runs/test_eval/seeds_3seed/eval.json",
     "runs/test_eval/new_models/eval.json",
-    "rtmdet_deploy/repro/s{42,0,1}/perclass_s*.json",
-    "rtmdet_deploy/repro/v5_perclass_s*.json"
+    "tools/repro/s{42,0,1}/perclass_s*.json",
+    "tools/repro/v5_perclass_s*.json"
   ],
   "records": [
     {

@@ -1,32 +1,4 @@
 # -*- coding: utf-8 -*-
-"""LayerCAM (Jiang et al., 2021, IEEE TIP) 热力图 —— 6 模型统一口径。
-
-对应参考论文 CEA2026 (Computers and Electronics in Agriculture 255, 112363)
-3.5.3 "LayerCAM heat map comparative analysis"：confidence threshold 0.5，
-用色彩强度表示不同空间位置的特征贡献，比较各模型对目标区域的响应集中度。
-
-与项目已有 Grad-CAM 链 (rtmdet_deploy/cam_heatmap.py) 的唯一本质区别：
-    Grad-CAM   : w_k = GAP(dS/dA_k)                 -> 每通道一个标量
-    LayerCAM   : w_ij^k = ReLU(dS/dA_k[i,j])       -> 逐空间位置一个权重
-    CAM        = ReLU( sum_k w^k (.) A^k )
-LayerCAM 不做空间平均，保留细粒度定位信息，更适合密集/细长目标的实例分割。
-
-其余口径与 cam_heatmap.py 完全一致（保证可与旧图对照）：
-  目标层 = 送入分割头的多尺度特征 P3/P4/P5 (stride 8/16/32, 80/40/20)
-  得分 S = 每 anchor 最大类得分 (>= conf 0.5 的 anchor 之和；不足则回退 top-100)
-  融合   = 三尺度各自 LayerCAM -> 归一化 [0,1] -> 等权平均 -> 高斯平滑
-  叠色   = JET，alpha = 0.6 * cam_n，低响应区域保留原图
-
-框架差异（唯一不完全同构处，已在报告注明）：
-  Ultralytics 8.x 模型输入 RGB/255，cls 头已 sigmoid，conf = max cls；
-  YOLOv5 v7.0 官方链输入 BGR/255，conf = obj * cls，需单独 hook 其 Segment 头。
-
-用法:
-  cd ~/MaizeProj
-  CUDA_VISIBLE_DEVICES=4 python rtmdet_deploy/layercam_heatmap.py \
-      --images datasets/maize/test/images --labels datasets/maize/test/labels \
-      --out visualization/layercam/overall --conf 0.5
-"""
 import argparse
 import json
 import sys
@@ -43,9 +15,8 @@ ALPHA = 0.6
 BLUR_SIGMA = 3.0
 PCTL = 90.0
 
-# 6 模型 = 剔除 RTMDet 后的主对比表口径；s42 权重，与主表/可视化一致
 ULTRA_MODELS = [
-    ("YOLOv5n-seg", None),  # v7.0 官方链，单独处理
+    ("YOLOv5n-seg", None),
     ("YOLOv8n-seg", "runs/contrast811/yolov8n-seg_811_s42/weights/best.pt"),
     ("YOLO11n-seg", "runs/contrast811/yolo11n-seg_811_s42/weights/best.pt"),
     ("YOLOv12n-seg", "runs/contrast811/yolo12n-seg_811_s42/weights/best.pt"),
@@ -55,14 +26,12 @@ ULTRA_MODELS = [
 V5_WEIGHT = "yolov5_v7/runs/maize811/v5n-seg_811_s423/weights/best.pt"
 
 
-# ------------------------------------------------------------- LayerCAM 核心
 def multiscale_layercam(feats, grads, size=IMGSZ):
-    """feats/grads: 同层级的 [(1,C,h,w)]；逐像素正梯度加权后沿通道求和。"""
     cams = []
     for a, g in zip(feats, grads):
         if a is None or g is None:
             continue
-        w = torch.relu(g)                                # (1,C,h,w) 逐位置权重
+        w = torch.relu(g)
         cam = torch.relu((w * a).sum(dim=1))[0]          # (h,w)
         cam = cv2.resize(cam.detach().float().cpu().numpy(), (size, size),
                          interpolation=cv2.INTER_LINEAR)
@@ -73,7 +42,6 @@ def multiscale_layercam(feats, grads, size=IMGSZ):
 
 
 def score_from_vec(s, conf, topk=TOPK):
-    """s: (N,) 每 anchor 的类得分；返回 (标量 score, 参与反传的 anchor 数, 回退标志)。"""
     sel = s >= conf
     n = int(sel.sum())
     if n >= 1:
@@ -84,7 +52,7 @@ def score_from_vec(s, conf, topk=TOPK):
 
 def overlay(img_bgr, cam, alpha=ALPHA, sigma=BLUR_SIGMA, pctl=PCTL):
     cam = cv2.GaussianBlur(cam.astype(np.float32), (0, 0), sigma)
-    cam_metric = cam                                    # 定量指标用截断前原始 CAM
+    cam_metric = cam
     ref = max(float(np.percentile(cam, pctl)), 1e-8)
     cam_n = np.clip(cam / ref, 0, 1)
     heat = cv2.applyColorMap(np.uint8(cam_n * 255), cv2.COLORMAP_JET)
@@ -94,7 +62,6 @@ def overlay(img_bgr, cam, alpha=ALPHA, sigma=BLUR_SIGMA, pctl=PCTL):
 
 
 def gt_weed_mask(label_path, size=IMGSZ):
-    """YOLO-seg 多边形标签 -> weed(class 1) 的 GT 掩码。"""
     m = np.zeros((size, size), np.uint8)
     if not label_path.exists():
         return m
@@ -116,7 +83,6 @@ def list_images(d):
 
 
 def make_tensor(img, framework, stride=None):
-    """按各框架原生输入口径构造 (1,3,640,640) 张量；返回 (x, 显示用原图)。"""
     if framework == "ultra":
         x = torch.from_numpy(cv2.cvtColor(img, cv2.COLOR_BGR2RGB)).float()
         return (x.permute(2, 0, 1)[None] / 255.0).to("cuda:0"), img
@@ -180,7 +146,7 @@ def run_ultra(args, imgs, out_dir, label_dir, only=None):
             net.zero_grad(set_to_none=True)
             outs = net(x)
             y = outs[0][0] if isinstance(outs[0], tuple) else outs[0]   # (1,4+nc+nm,N)
-            cls = y[:, 4:4 + nc, :]                                      # 已 sigmoid
+            cls = y[:, 4:4 + nc, :]
             if args.variant == "overall":
                 s = cls.max(dim=1).values[0]
             else:
@@ -247,7 +213,7 @@ def run_v5(args, imgs, out_dir, label_dir):
         if pred.dim() == 3:                           # (1,N,no) -> (N,no)
             pred = pred[0]
         obj = pred[:, 4]                              # (N,)
-        c = pred[:, 5:5 + nc]                         # (N,nc) 已 sigmoid
+        c = pred[:, 5:5 + nc]
         if args.variant == "overall":
             s = obj * c.max(dim=1).values
         else:

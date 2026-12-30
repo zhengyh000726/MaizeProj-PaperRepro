@@ -2,10 +2,9 @@
 """
 6-model Grad-CAM heat maps on the test set (pctl=90 and pctl=85 in one pass).
 
-Derived from rtmdet_deploy/cam_heatmap.py (the original 90%/85% chain).
+Derived from tools/cam_heatmap.py (the original 90%/85% chain).
 Changes:
-  - RTMDet-Ins-Tiny removed.
-  - YOLOv5n-seg (official v7.0 chain) and YOLOv12n-seg added.
+    - YOLOv5n-seg (official v7.0 chain) and YOLOv12n-seg added.
   - A single forward/backward pass renders both pctl=90 and pctl=85,
     since pctl only changes the display normalisation and not the CAM itself.
 

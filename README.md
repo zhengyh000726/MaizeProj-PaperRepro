@@ -12,7 +12,7 @@ This repository contains the official code release for the paper:
 
 - Training code for the YOLO26n-seg baseline, the GSA-SPPF and C2PSCA ablations, the proposed DAFE-YOLO, and the YOLOv8n-seg / YOLO11n-seg / YOLOv5n-seg / YOLOv12n-seg comparison models.
 - Three-seed scheduling and aggregation scripts for seeds 42, 0 and 1, so that every reported metric can be reproduced as a mean with a sample standard deviation.
-- Evaluation, efficiency-benchmark, parameter-count, PR-curve, size–accuracy and dot-and-whisker plotting utilities under `rtmdet_deploy/`.
+- Evaluation, efficiency-benchmark, parameter-count, PR-curve, size–accuracy and dot-and-whisker plotting utilities under `tools/`.
 - All trained checkpoints used in the comparison and ablation tables, plus the COCO-pretrained initialization weights, stored with **Git LFS**.
 - Reference evaluation results, three-seed metric tables, efficiency benchmarks and parameter-count audits under `reference_results/`.
 - A modified local copy of Ultralytics, together with the YOLOv5 v7.0 reproduction chain under `yolov5_v7/`.

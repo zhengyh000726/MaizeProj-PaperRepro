@@ -1,23 +1,4 @@
 # -*- coding: utf-8 -*-
-"""
-消融实验四模型参数量实测（Baseline / +PGSA-SPPF / +C2PSCA / +PGSA-SPPF+C2PSCA）
-=================================================================================
-加载各实验训练产出的 best.pt，统计两种口径：
-
-  raw   : 训练结构参数量（Conv/BN 未融合，含 one2one + one2many 两个分支）
-  fused : Conv/BN 折叠 + 删除未使用的 one2one 分支 —— 即 ultralytics 官方文档口径
-          （YOLO26n-seg 官方 2.7M 就是这一口径；本脚本实测 Baseline = 2.704M，逐一吻合）
-
-注意：不要再 "fused 减去 one2many" —— fuse() 删的是 one2one，one2many 是部署时保留的那一支。
-
-附带：640x640 的 MACs/GFLOPs（逐 Conv2d、按 groups 折算 depthwise），raw 与 fused 各测一遍。
-
-用法（必须让 ultralytics 解析到训练仓库 ~/MaizeProj）：
-    cd ~/MaizeProj
-    PYTHONPATH=/home/zhengyuhan/MaizeProj \
-        ~/miniconda3/envs/yolo26/bin/python rtmdet_deploy/ablation_params.py \
-        --out rtmdet_deploy/repro/ablation_params.json
-"""
 
 import argparse
 import copy
@@ -45,14 +26,12 @@ IMGSZ = 640
 
 
 def count(m):
-    """统计参数量；模块或 dict[str, Module] 都支持。"""
     if isinstance(m, dict):
         return sum(count(v) for v in m.values() if hasattr(v, "parameters"))
     return sum(p.numel() for p in m.parameters())
 
 
 def macs_cpu(net, imgsz=IMGSZ):
-    """逐 Conv2d 统计 MACs，按 groups 正确折算 depthwise。"""
     acc = []
 
     def mk(mod):
@@ -77,7 +56,7 @@ def macs_cpu(net, imgsz=IMGSZ):
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--out", default="rtmdet_deploy/repro/ablation_params.json")
+    ap.add_argument("--out", default="tools/repro/ablation_params.json")
     ap.add_argument("--imgsz", type=int, default=IMGSZ)
     args = ap.parse_args()
 

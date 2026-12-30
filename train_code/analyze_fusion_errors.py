@@ -1,15 +1,3 @@
-"""诊断 2：在 test 上把误差拆开，看 LSKA+C2PSCA 到底丢了什么。
-
-对每个模型在 test 89 张图上做一次预测（conf=0.25），与 GT 多边形按类别做贪心 IoU 匹配：
-
-- TP / FP / FN 计数，per-class（maize / weed）
-- 匹配上的实例的平均 mask IoU、平均 box IoU
-- 过分割程度：pred_area / gt_area 的中位数（>1 = 掩膜偏大/粘连，<1 = 偏小）
-- 小目标（GT 短边 < 32px）上的召回与 IoU —— 杂草小目标占数据集 9.4%
-
-用法：
-    python train_code/analyze_fusion_errors.py --device 0 --conf 0.25
-"""
 
 from __future__ import annotations
 
@@ -38,7 +26,6 @@ CLASSES = ["maize", "weed"]
 
 
 def load_gt(lbl_path: Path, hw: tuple[int, int]):
-    """返回 [(cls, mask_bool, box_xyxy, short_side_px)]。"""
     h, w = hw
     out = []
     if not lbl_path.exists():
@@ -141,7 +128,6 @@ def main():
                         d["bins"][binname][1] += 1
                     else:
                         d["fn"] += 1
-                # 把 FP 拆成"贴错位置的近似命中"(与某 GT 有 0.1~0.5 重叠) 与"纯背景幻觉"
                 tp_masks = [pm[j] for j in used]
                 for j in pidx:
                     if j in used:

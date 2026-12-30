@@ -1,14 +1,5 @@
 #!/usr/bin/env python
 # -*- coding: utf-8 -*-
-"""单独导出 YOLOv5n-seg 的官方 PR 曲线点。
-
-必须放在 rtmdet_deploy/repro/ 下运行，且不能把项目根插入 sys.path：
-既有 6 模型表中 v5 的指标来自 ultra_inject + eval_npz_perclass 链，
-该链加载的是 /home/zhengyuhan/YOLO26/ultralytics (8.4.26)，
-而另外 5 个模型走项目源码 ultralytics 8.4.189 的 model.val()。
-两版 ap_per_class 的 prec_values 都有，但个别掩码匹配细节不同，
-分进程导出才能与既有表格逐项对齐。
-"""
 import argparse
 import json
 import sys
@@ -16,16 +7,16 @@ from pathlib import Path
 
 import numpy as np
 
-HERE = Path(__file__).resolve().parent          # rtmdet_deploy/repro
-DEPLOY = HERE.parent                            # rtmdet_deploy
-ROOT = DEPLOY.parent                            # MaizeProj（仅用于拼路径，不入 sys.path）
+HERE = Path(__file__).resolve().parent          # tools/repro
+DEPLOY = HERE.parent                            # tools
+ROOT = DEPLOY.parent
 if str(DEPLOY) not in sys.path:
     sys.path.insert(0, str(DEPLOY))
 
 import ultra_inject as U  # noqa: E402
 
 DATA = str(ROOT / "runs/test_eval/new_models/data/test.yaml")
-V5_NPZ_TPL = str(ROOT / "rtmdet_deploy/repro/v5_preds_s{seed}.npz")
+V5_NPZ_TPL = str(ROOT / "tools/repro/v5_preds_s{seed}.npz")
 
 
 def grab(metrics):

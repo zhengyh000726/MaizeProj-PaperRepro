@@ -1,24 +1,4 @@
 # -*- coding: utf-8 -*-
-"""LayerCAM 覆盖率扫描：量化「红区覆盖植株的完全程度」与「背景误覆盖」的权衡。
-
-复用 rtmdet_deploy/layercam_heatmap.py 的模型加载、得分与 LayerCAM 核心，
-一次前向得到 CAM，再对多个 (variant, conf, pctl) 组合评估渲染后覆盖率。
-
-指标（在 640×640 上，GT 由 YOLO-seg 多边形标签还原）：
-  cover_maize@T : maize GT 内被 cam_n>=T 覆盖的像素比例（越接近 1 越"覆盖完全"）
-  cover_weed@T  : weed GT 内被 cam_n>=T 覆盖的像素比例
-  bg_leak@T     : cam_n>=T 的像素中落在两类 GT 之外的比例（越低越干净）
-  warm_frac@T   : cam_n>=T 占全图比例
-  gt_energy     : 原始 CAM 能量中落在两类 GT 内的比例
-T 取 0.5（暖色显著区）与 0.8（JET 红区）两档。
-
-用法:
-  cd ~/MaizeProj
-  CUDA_VISIBLE_DEVICES=4 python rtmdet_deploy/layercam_coverage.py \
-      --images datasets/maize/test/images --labels datasets/maize/test/labels \
-      --variants overall,maize --confs 0.5,0.25,0.1 --pctls 90,75,60,50 \
-      --limit 12 --out /tmp/layercam_scan
-"""
 import argparse
 import csv
 import json
@@ -36,7 +16,6 @@ THRESHOLDS = (0.5, 0.8)
 
 
 def gt_masks(label_path, size=L.IMGSZ):
-    """返回 (maize, weed, both) uint8 掩码；class 0=maize, 1=weed。"""
     a = np.zeros((size, size), np.uint8)
     b = np.zeros((size, size), np.uint8)
     if not label_path.exists():
@@ -55,7 +34,6 @@ def gt_masks(label_path, size=L.IMGSZ):
 
 
 def measure(cam, gts, pctl, sigma=L.BLUR_SIGMA):
-    """返回该 pctl 下的一组覆盖率指标；cam 为三尺度融合后的原始 CAM。"""
     c = cv2.GaussianBlur(cam.astype(np.float32), (0, 0), sigma)
     ref = max(float(np.percentile(c, pctl)), 1e-8)
     n = np.clip(c / ref, 0, 1)
@@ -225,7 +203,6 @@ def main():
             encoding="utf-8")
         print("RENDER_STATS", out_dir / "render" / ("_stats_layercam_%s.json" % rnd[0]),
               len(render_stats), flush=True)
-    # 按 (variant, conf, pctl, model) 汇总
     groups = {}
     for r in records:
         groups.setdefault((r["variant"], r["conf"], r["pctl"], r["model"]), []).append(r)

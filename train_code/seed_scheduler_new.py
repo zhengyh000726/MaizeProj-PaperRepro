@@ -1,12 +1,5 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
-"""新增对比模型 (YOLOv12n-seg / YOLOv5n-seg) 的自适应 GPU 调度器。
-
-与 seed_scheduler.py 完全独立的状态/日志/会话名，避免干扰已完成的那批任务。
-沿用同一套训练口径：train_contrast.py (400e / batch64 / imgsz640 / AdamW(auto) /
-cos_lr / close_mosaic=10 / cache=ram / deterministic / 固定 8:1:1)。
-v5 走官方 YOLOv5 v7.0 仓库 segment/train.py，命令由 TASK_MAP 定义（若启用）。
-"""
 import json
 import subprocess
 import time
@@ -25,7 +18,6 @@ MAX_CONCURRENT = 4
 MAX_ATTEMPTS = 10
 POLL = 90
 
-# key, cmd 模板(含 {gpu}), 完成产物(相对 ROOT), 需要空闲显存 MiB, 预计秒数
 TASKS = [
     ("v12_s42", "cd {root} && export PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True; " + YPY +
      " train_code/train_contrast.py --models yolo12n-seg --seed 42 --device {gpu}",
@@ -38,8 +30,6 @@ TASKS = [
      "runs/contrast811/yolo12n-seg_811_s1_result.json", 13300, 3100),
 ]
 
-# YOLOv5n-seg 用官方 v7.0 仓库（官方权重与 Ultralytics 8.x 不前向兼容），
-# 训练超参尽量对齐主口径；评估走同一套 ultralytics 注入链，见 finalize_new.sh。
 V5_CMD = ("cd {root}/yolov5_v7 && export PYTHONPATH={root}/yolov5_v7/deps; "
           "export PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True; CUDA_VISIBLE_DEVICES={gpu} " + YPY +
           " segment/train.py --weights ../weights/yolov5n-seg.pt "
@@ -86,7 +76,6 @@ def gpu_free():
 def load_state():
     if STATE.exists():
         st = json.loads(STATE.read_text(encoding="utf-8"))
-        # 后续追加的任务（v5）需要补进已有状态，保持 v12 的运行态不丢
         for k in TASK_MAP:
             if k not in st["tasks"]:
                 st["tasks"][k] = {"status": "pending", "gpu": None, "attempts": 0,
@@ -105,7 +94,6 @@ def launch(key, gpu, st):
     cmd = tmpl.format(root=str(ROOT), gpu=gpu)
     logp = LOGDIR / f"new_{key}.log"
     runner = LOGDIR / f"new_{key}.sh"
-    # 用花括号包住整条命令再重定向，确保含 "&& touch" 的链也把训练输出写进日志
     runner.write_text("#!/bin/bash\n{\n" + cmd + f"\n}} > {logp} 2>&1\n"
                       f"echo DONE_RC=$? >> {logp}\n", encoding="utf-8")
     runner.chmod(0o755)

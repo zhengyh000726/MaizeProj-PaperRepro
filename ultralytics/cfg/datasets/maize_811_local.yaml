@@ -1,4 +1,3 @@
-# 固定 8:1:1 划分（train 706 / valid 88 / test 89，三者互斥）— 本地路径版
 path: C:/Users/31038/Desktop/MaizeProj/datasets/maize
 train: train/images
 val: valid/images

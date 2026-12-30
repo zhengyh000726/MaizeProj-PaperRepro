@@ -1,12 +1,4 @@
 # -*- coding: utf-8 -*-
-"""把 YOLOv5 v7.0 的 seg 权重在 ultralytics 画布上推理，导出 ultra_inject 可用的 npz。
-
-与 rtmdet_deploy/ultra_inject.py 的 --mode rtmdet 输出格式完全一致：
-  b:<name> (N,4) xyxy 画布坐标, c:<name> (N,) conf, l:<name> (N,) cls,
-  m:<name> np.packbits(mask_bool(N,H,W), axis=-1)
-随后用 ultra_inject.py --mode npz 在同一 SegmentationValidator 指标链上评估，
-保证 v5 与其它 6 个模型的指标口径一致。
-"""
 import argparse
 import sys
 from pathlib import Path
@@ -51,7 +43,6 @@ def main():
     flat = {}
     for i, (cv, name) in enumerate(zip(canvases, names)):
         H, W = cv.shape[:2]
-        # 画布是 ultralytics letterbox 后的 RGB uint8；v5 用 BGR + letterbox(auto=False)
         im0 = cv[:, :, ::-1].copy()
         im = letterbox(im0, imgsz, stride=stride, auto=False)[0]
         assert im.shape[:2] == (H, W), f"画布被意外缩放 {im.shape[:2]} vs {(H, W)}"

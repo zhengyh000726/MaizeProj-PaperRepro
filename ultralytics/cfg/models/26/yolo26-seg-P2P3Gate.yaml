@@ -1,7 +1,4 @@
 # Ultralytics 🚀 AGPL-3.0 License - https://ultralytics.com/license
-# YOLO26-seg + LiteHead (nm=16, npr=256) + P2→P3 轻量门控
-# 对照: yolo26-seg.yaml（nm=32, npr=256）
-# 改动: Segment26 头改为 [nc, 16, 256]；新增 layer17 P2P3Gate，把 backbone P2 细节注入 P3 头输入。
 
 # Parameters
 nc: 2 # number of classes

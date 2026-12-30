@@ -1,4 +1,3 @@
-# YOLOv5 v7.0 数据配置（与 MaizeProj 的 maize_811.yaml 固定 8:1:1 划分完全一致）
 path: /home/zhengyuhan/YOLO26/datasets/maize
 train: train/images
 val: valid/images

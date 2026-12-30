@@ -1,13 +1,5 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
-"""消融实验补种子 (42/0/1) 的自适应 GPU 调度器。
-
-与主实验种子口径一致：只需补 C2PSCA / LSKA 两个单模块变体的 s0、s1，
-Baseline 与 DAFE-YOLO(LSKAwithC2PSCA) 的 s42/s0/s1 均已存在。
-训练链与 s42 消融完全相同：train_811.py (400e / batch64 / imgsz640 / optimizer=auto /
-cos_lr / close_mosaic=10 / cache=ram / deterministic / patience=0 / 固定 8:1:1)。
-状态、日志、tmux 会话名全部独立，不干扰已完成的 seed_scheduler / seed_scheduler_new。
-"""
 import json
 import subprocess
 import time
@@ -26,7 +18,6 @@ MAX_CONCURRENT = 3
 MAX_ATTEMPTS = 10
 POLL = 90
 
-# key, cmd 模板(含 {gpu}), 完成产物(相对 ROOT), 需要空闲显存 MiB, 预计秒数
 BASE_CMD = ("cd {root} && export PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True; " + YPY +
             " train_code/train_811.py --model ultralytics/cfg/models/26/yolo26-seg-{tag}.yaml "
             "--seed {seed} --device {gpu}")

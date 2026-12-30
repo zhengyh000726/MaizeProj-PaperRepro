@@ -22,11 +22,11 @@ It contains the training, evaluation, efficiency-benchmark and visualization cod
 | YOLOv5n-seg | `yolov5_v7/` (official YOLOv5 v7.0 chain) | `yolov5_v7/runs/` | `weights/yolov5n-seg.pt` |
 | Test metrics for YOLO models | `train_code/eval_811.py`, `train_code/eval_on_test.py` | — | `eval_summary.csv`, `eval_delta.csv`, `eval_table.html` |
 | Three-seed scheduling and aggregation | `train_code/seed_scheduler_new.py`, `train_code/seed_scheduler_ablation.py`, `train_code/aggregate_ablation_metrics_full.py` | — | `reference_results/seeds_3seed/` |
-| Efficiency table | `rtmdet_deploy/bench_efficiency.py` | — | `reference_results/efficiency_6models/` |
-| Parameter-count audit | `rtmdet_deploy/compare_params.py`, `rtmdet_deploy/ablation_params.py` | — | `reference_results/ablation_params.json`, `reference_results/compare_params_yolo.json` |
-| Grad-CAM figures | `rtmdet_deploy/cam_heatmap.py`, `rtmdet_deploy/cam_heatmap_6models.py`, `rtmdet_deploy/make_cam_grid_6models.py` | — | heatmap images and summary statistics |
-| PR curves | `rtmdet_deploy/export_pr_curves.py`, `rtmdet_deploy/plot_pr_curves.py`, `rtmdet_deploy/repro/export_pr_v5.py` | — | `reference_results/plot_data/` |
-| Size–accuracy and dot-and-whisker figures | `rtmdet_deploy/plot_size_ap.py`, `rtmdet_deploy/plot_ablation_dotbar.py`, `rtmdet_deploy/plot_comparison_dotbar.py` | — | `reference_results/plot_data/` |
+| Efficiency table | `tools/bench_efficiency.py` | — | `reference_results/efficiency_6models/` |
+| Parameter-count audit | `tools/compare_params.py`, `tools/ablation_params.py` | — | `reference_results/ablation_params.json`, `reference_results/compare_params_yolo.json` |
+| Grad-CAM figures | `tools/cam_heatmap.py`, `tools/cam_heatmap_6models.py`, `tools/make_cam_grid_6models.py` | — | heatmap images and summary statistics |
+| PR curves | `tools/export_pr_curves.py`, `tools/plot_pr_curves.py`, `tools/repro/export_pr_v5.py` | — | `reference_results/plot_data/` |
+| Size–accuracy and dot-and-whisker figures | `tools/plot_size_ap.py`, `tools/plot_ablation_dotbar.py`, `tools/plot_comparison_dotbar.py` | — | `reference_results/plot_data/` |
 
 The historical training outputs contain `LSKA` because those experiments were trained before the module was renamed to **GSA-SPPF** (PGSA-SPPF in the configuration filenames). The code preserves `LSKA` / `SPPF_LSKA` aliases so that existing checkpoints remain loadable.
 
@@ -65,7 +65,7 @@ python -m pip install thop
 
 The training scripts insert the repository root into `sys.path`, so they import this local modified Ultralytics package rather than a separately installed upstream copy.
 
-**YOLOv5n-seg exception.** The YOLOv5n-seg comparison model follows the official YOLOv5 v7.0 chain, which is not compatible with the Ultralytics 8.x validator used by the other five models. Its predictions are therefore exported separately by `yolov5_v7/export_preds.py` and scored with the common validator through `rtmdet_deploy/repro/eval_npz_perclass.py`. Keep this chain in its own Python process: mixing the 8.4.189 and 8.4.26 module caches in one process shifts the reported AP by a few tenths of a point.
+**YOLOv5n-seg evaluation chain.** The YOLOv5n-seg comparison model follows the official YOLOv5 v7.0 chain, which is not compatible with the Ultralytics 8.x validator used by the other five models. Its predictions are therefore exported separately by `yolov5_v7/export_preds.py` and scored with the common validator through `tools/repro/eval_npz_perclass.py`. Keep this chain in its own Python process: mixing the 8.4.189 and 8.4.26 module caches in one process shifts the reported AP by a few tenths of a point.
 
 ---
 
@@ -247,9 +247,9 @@ The aggregation scripts combine the per-seed runs into the mean and sample stand
 ### 6.1 Efficiency benchmark
 
 ```bash
-python rtmdet_deploy/bench_efficiency.py \
+python tools/bench_efficiency.py \
   --suite yolo \
-  --out rtmdet_deploy/repro/bench_yolo.json \
+  --out tools/repro/bench_yolo.json \
   --gpu 0
 ```
 
@@ -268,23 +268,23 @@ The six-model efficiency tables are archived in `reference_results/efficiency_6m
 ### 6.2 Parameter counts
 
 ```bash
-python rtmdet_deploy/compare_params.py \
-  --out rtmdet_deploy/repro/compare_params_yolo.json
+python tools/compare_params.py \
+  --out tools/repro/compare_params_yolo.json
 
-python rtmdet_deploy/ablation_params.py \
-  --out rtmdet_deploy/repro/ablation_params.json
+python tools/ablation_params.py \
+  --out tools/repro/ablation_params.json
 ```
 
 ---
 
 ## 7. Figure reproduction
 
-All plotting scripts share one style: DejaVu Serif fonts, dashed grid lines and the colour set defined in `rtmdet_deploy/plot_pr_curves.py`.
+All plotting scripts share one style: DejaVu Serif fonts, dashed grid lines and the colour set defined in `tools/plot_pr_curves.py`.
 
-- **PR curves.** `rtmdet_deploy/export_pr_curves.py` reads the official `prec_values` from `SegmentMetrics.box` and `SegmentMetrics.seg`; `rtmdet_deploy/repro/export_pr_v5.py` handles the YOLOv5 v7.0 chain in a separate process; `rtmdet_deploy/plot_pr_curves.py` draws the 2×3 panel figure.
-- **Size–accuracy.** `rtmdet_deploy/plot_size_ap.py` combines `reference_results/efficiency_6models/` with the three-seed AP50 means.
-- **Dot-and-whisker.** `rtmdet_deploy/plot_ablation_dotbar.py` and `rtmdet_deploy/plot_comparison_dotbar.py` draw the ablation and comparison tables; each dot is the three-seed mean and each whisker is the sample standard deviation.
-- **Grad-CAM / LayerCAM.** `rtmdet_deploy/cam_heatmap_6models.py`, `rtmdet_deploy/make_cam_grid_6models.py`, `rtmdet_deploy/layercam_heatmap.py` and `rtmdet_deploy/make_layercam_report.py` produce the six-model heatmap grids.
+- **PR curves.** `tools/export_pr_curves.py` reads the official `prec_values` from `SegmentMetrics.box` and `SegmentMetrics.seg`; `tools/repro/export_pr_v5.py` handles the YOLOv5 v7.0 chain in a separate process; `tools/plot_pr_curves.py` draws the 2×3 panel figure.
+- **Size–accuracy.** `tools/plot_size_ap.py` combines `reference_results/efficiency_6models/` with the three-seed AP50 means.
+- **Dot-and-whisker.** `tools/plot_ablation_dotbar.py` and `tools/plot_comparison_dotbar.py` draw the ablation and comparison tables; each dot is the three-seed mean and each whisker is the sample standard deviation.
+- **Grad-CAM / LayerCAM.** `tools/cam_heatmap_6models.py`, `tools/make_cam_grid_6models.py`, `tools/layercam_heatmap.py` and `tools/make_layercam_report.py` produce the six-model heatmap grids.
 
 The long-form CSV data behind every figure are in `reference_results/plot_data/`.
 

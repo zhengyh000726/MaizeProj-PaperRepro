@@ -1,14 +1,4 @@
 # -*- coding: utf-8 -*-
-"""
-Table-4 口径评估（尽量复现 ultralytics val 的指标语义）
-=====================================================
-对任意模型的 COCO 格式预测计算:
-  - Mask P / Mask R: 各类别在 PR 曲线最优 F1 阈值处的 P/R（ultralytics 同语义），All = 各类平均
-  - Mask AP50 / AP50-95: pycocotools COCOeval（All 与 weed/maize 单类）
-  - Box AP50-95: pycocotools COCOeval(iouType=bbox)
-用法:
-    python table4_eval.py --gt test_coco.json --dets xxx.json --out xxx_table4.json
-"""
 import argparse
 import json
 from pathlib import Path
@@ -44,7 +34,6 @@ def coco_ap(gt, dt, iou_type="segm", cat_ids=None):
 
 
 def best_f1_pr(gt, dets, cat_id):
-    """单类别：一次贪心匹配 + 阈值扫描取最优 F1 处的 P/R（ultralytics 语义）。"""
     by_img = {}
     for d in dets:
         if d["category_id"] == cat_id:
@@ -81,13 +70,12 @@ def best_f1_pr(gt, dets, cat_id):
     tps = np.array([1.0 if t else 0.0 for _, t in matched])
     order = np.argsort(-scores)
     scores, tps = scores[order], tps[order]
-    # 候选阈值: 每个分数值
     uniq = np.unique(scores)[::-1]
     best = (0.0, 0.0, 0.0, 0.0)
     for t in uniq:
         keep = scores >= t
         tp = tps[keep].sum()
-        fp = keep.sum() - tp  # 阈值以上但未匹配的预测
+        fp = keep.sum() - tp
         p = tp / (tp + fp) if (tp + fp) > 0 else 0.0
         r = tp / gt_total if gt_total > 0 else 0.0
         f1 = 2 * p * r / (p + r) if (p + r) > 0 else 0.0
@@ -119,7 +107,6 @@ def main():
         out["mask_" + name] = {"AP50": a50, "AP50_95": a}
         out[name + "_bestF1"] = best_f1_pr(gt, dets, c)
 
-    # ultralytics 风格: All 的 P/R = 各类最优 F1 点的平均
     ps = [out[n + "_bestF1"]["P"] for n in ("maize", "weed")]
     rs = [out[n + "_bestF1"]["R"] for n in ("maize", "weed")]
     out["all_bestF1"] = {"P": float(np.mean(ps)), "R": float(np.mean(rs))}

@@ -1,24 +1,5 @@
 #!/usr/bin/env python
 # -*- coding: utf-8 -*-
-"""多类别 PR 曲线拼图（论文用）。
-
-数据来自 export_pr_curves.py 导出的 Ultralytics 官方 prec_values，
-即 101 点插值后在 1000 点 recall 网格上的单调 precision 包络。
-
-布局思路（参考单类别论文的 (a) box / (b) mask 双图，扩展到两个类别）：
-  行 = box-based / mask-based 两套协议
-  列 = All / Maize / Weed 三个类别口径
-  每个子图 6 条模型曲线，统一配色线型、统一坐标、共享图例
-这样 6 个面板与 Table 4 / Table 5 的 box/mask × All/Maize/Weed 维度一一对应，
-读者可以直接把表格里的 AP50 与对应曲线下面积对上，也不会出现
-6 模型 × 3 类别 = 18 条曲线挤在一张图里的问题。
-
-输出：
-  PR_curves_6models.{png,pdf,svg}   2x3 主图（推荐）
-  PR_curves_2x2.{png,pdf,svg}      2x2 精简版（只画两个类别，适合双栏）
-  PR_curves_zoom.{png,pdf,svg}     2x3 高分区放大版（贴近参考论文的截断风格）
-  pr_curves_s42.csv                曲线长表，便于复现
-"""
 import argparse
 import csv
 import json
@@ -57,8 +38,6 @@ SCOPES = ["all", "maize", "weed"]
 SCOPE_TITLE = {"all": "All categories", "maize": "Maize seedlings", "weed": "Weeds"}
 AX_TASK = {"box": ("R(box)", "P(box)"), "mask": ("R(mask)", "P(mask)")}
 
-# zoom 版按「类别列」统一坐标（同一列 box/mask 共用），既贴近参考论文的
-# 高分区放大风格，又保证同一列上下两图可直接对照、面板之间仍然整齐。
 ZOOM_RANGE = {
     "all":   ((0.50, 1.00), (0.50, 1.00), 0.10, 0.10),
     "maize": ((0.80, 1.00), (0.90, 1.00), 0.05, 0.05),
@@ -141,11 +120,6 @@ def load_seed(seed):
 
 
 def aggregate_mean(seeds):
-    """3 个种子的 prec_values 在相同 1000 点 recall 网格上直接平均。
-
-    得到与单 seed json 同结构的 models dict，make_figure / curve 可直接复用。
-    ap 同样取 3 seed 均值，便于与表格 mean 口径核对。
-    """
     all_s = [load_seed(s) for s in seeds]
     out = {}
     for m in MODELS:
@@ -223,9 +197,8 @@ def main():
         make_figure(mean_models, "2x3", zoom=True, tag="PR_curves_mean_zoom")
         make_figure(mean_models, "2x2", zoom=False, tag="PR_curves_mean_2x2")
         write_long_csv(mean_models, "pr_curves_mean.csv")
-        # 均值曲线积分的 AP50 与表格 mean 列核对
         rows = list(csv.DictReader((ROOT / "runs/test_eval/seeds_3seed/"
-                                   "full_metrics_mean_std_no_rtmdet.csv").open(encoding="utf-8-sig")))
+                                   "full_metrics_mean_std_6models.csv").open(encoding="utf-8-sig")))
         tab = {(r["task"], r["scope"], r["model"], r["metric"]): float(r["mean"])
                for r in rows}
         NAME = {"DAFE-YOLO": "DAFE-YOLO (Ours)", "YOLO26n-seg": "YOLO26n-seg (baseline)",

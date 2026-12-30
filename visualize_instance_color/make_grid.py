@@ -3,7 +3,6 @@
 visualisations, keeping the exact panel order and layout of the original grid.
 
     cd /home/zhengyuhan/MaizeProj
-    /data3/zhengyuhan/conda/envs/rtmdet/bin/python \
         visualize_instance_color/make_grid.py --root visualization/instance_color
 """
 import argparse
@@ -12,7 +11,7 @@ from pathlib import Path
 from PIL import Image, ImageDraw
 
 PANELS = ["GT", "fuse(Ours)", "yolo26n-seg", "yolov8n-seg",
-          "yolo11n-seg", "rtmdet-ins-tiny"]
+          "yolo11n-seg", "yolov12n-seg"]
 IMG_EXTS = {".jpg", ".jpeg", ".png", ".bmp", ".webp"}
 LABEL_BAR = 28
 PANEL_H = 480

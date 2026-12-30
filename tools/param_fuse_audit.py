@@ -4,7 +4,6 @@ from ultralytics.nn.modules.block import C2PSCA, CoAtt, PSCABlock
 from ultralytics.nn.spp.LSKA import LSKA, SPPF_LSKA
 from ultralytics import YOLO
 
-# 兼容旧权重里的 ultralytics.nn.custom.lska / .c2psca 引用
 pkg = types.ModuleType("ultralytics.nn.custom")
 pkg.__path__ = []
 lska = types.ModuleType("ultralytics.nn.custom.lska")

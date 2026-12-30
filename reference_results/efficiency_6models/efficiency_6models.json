@@ -5,7 +5,6 @@
     "params": "fused params (project-source ultralytics 8.4.189 fuse / YOLOv5 v7.0 fuse)",
     "gflops": "2 x MACs, per-Conv2d hook at 1x3x640x640, fp32, eval",
     "size": "best.pt file size in MiB",
-    "excluded": "RTMDet-Ins-Tiny",
     "ultralytics": "8.4.189 (project source)",
     "torch": "2.5.1+cu121"
   },

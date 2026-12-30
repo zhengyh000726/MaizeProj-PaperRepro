@@ -1,10 +1,4 @@
 # -*- coding: utf-8 -*-
-"""通用：把 ultra_inject 格式的 preds npz 送入同一 SegmentationValidator 指标链，
-输出含 box/mask 的 all 与逐类 (maize/weed) 指标。
-
-与 box_perclass.py / perclass_s*.json 结构完全一致，供 aggregate_full_metrics.py 汇总。
-用于 YOLOv5n-seg（官方 v7.0 权重在画布上推理导出）。
-"""
 import argparse
 import json
 import sys

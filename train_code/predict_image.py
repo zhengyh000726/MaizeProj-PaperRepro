@@ -1,32 +1,5 @@
 #!/usr/bin/env python
 # -*- coding: utf-8 -*-
-"""单张（或少量）图片的可视化推理脚本 —— YOLO26n-seg 系列权重。
-
-用途
-    - 看某个 best.pt 在一张具体图片上分割出了什么（框 + 掩膜 + 每个实例的置信度/面积）
-    - 多个权重跑同一张图，输出并排对比图（论文插图/答辩幻灯片直接用）
-
-示例
-    # 单个模型，画在图上
-    python train_code/predict_image.py --weights runs/maize/LSKA_fold0_s0 \
-        --source datasets/maize/test/images/0004_jpg.rf.ec40936154907870dc0658551ad2f87d.jpg
-
-    # 多个模型对比同一张图（自动生成 并排对比 图）
-    python train_code/predict_image.py \
-        --weights runs/maize/yolo26n-seg_maize_fold0_s0 runs/maize/LSKA_fold0_s0 runs/maize/C2PSCA_fold0_s0 \
-        --source datasets/maize/test/images/0004_jpg.rf.ec40936154907870dc0658551ad2f87d.jpg \
-        --out runs/predict/demo
-
-    # 批量跑一个目录，只存标注图
-    python train_code/predict_image.py --weights runs/maize/LSKA_fold0_s0 --source datasets/maize/test/images --limit 10
-
-输出（默认 runs/predict/<tag>/）
-    <model>_<image>.jpg        画了框和半透明掩膜的标注图
-    compare_<image>.jpg        多模型并排对比图（仅 --weights 多于 1 个时）
-    detections.csv             每个实例一行：模型/图片/类别/置信度/框/掩膜面积
-    masks/<model>_<image>/     每个实例的二值掩膜 PNG（--save-masks 时）
-    crops/<model>_<image>/     每个实例的抠图（--save-crops 时）
-"""
 from __future__ import annotations
 
 import argparse
@@ -41,12 +14,11 @@ import cv2
 import numpy as np
 
 PROJECT = Path(__file__).resolve().parents[1]
-if str(PROJECT) not in sys.path:  # 保证 `python train_code/xxx.py` 也能导入项目内 ultralytics
+if str(PROJECT) not in sys.path:
     sys.path.insert(0, str(PROJECT))
 IMG_EXTS = {".jpg", ".jpeg", ".png", ".bmp", ".tif", ".tiff", ".webp"}
 
 
-# --------------------------------------------------------------------- 参数
 def parse_args():
     ap = argparse.ArgumentParser(description="单图/少量图的可视化推理")
     ap.add_argument("--weights", nargs="+", required=True,
@@ -67,7 +39,6 @@ def parse_args():
     return ap.parse_args()
 
 
-# ----------------------------------------------------------------- 路径解析
 def resolve_weights(raw: list[str]) -> list[Path]:
     found: list[Path] = []
     for item in raw:
@@ -135,13 +106,11 @@ def params_M(model) -> float:
         return float("nan")
 
 
-# ----------------------------------------------------------------- 画图工具
 PALETTE = [(60, 76, 231), (74, 195, 139), (219, 152, 52), (182, 89, 155),
            (60, 152, 219), (182, 178, 52)]
 
 
 def draw(result, names: list[str], alpha: float, with_labels: bool = True) -> np.ndarray:
-    """自己画：框 + 半透明掩膜 + 类别/置信度（比 r.plot() 更可控，颜色按类别固定）"""
     img = result.orig_img.copy()
     h, w = img.shape[:2]
     overlay = img.copy()
@@ -149,7 +118,7 @@ def draw(result, names: list[str], alpha: float, with_labels: bool = True) -> np
     masks = None
     if getattr(result, "masks", None) is not None and result.masks.data is not None:
         masks = result.masks.data.cpu().numpy()
-        if masks.shape[1:] != (h, w):  # 还原到原图尺寸
+        if masks.shape[1:] != (h, w):
             masks = np.stack([cv2.resize(m, (w, h), interpolation=cv2.INTER_NEAREST) for m in masks])
 
     boxes = result.boxes
@@ -169,7 +138,7 @@ def draw(result, names: list[str], alpha: float, with_labels: bool = True) -> np
         cv2.rectangle(img, (x1, y1 - th - 6), (x1 + tw + 4, y1), color, -1)
         cv2.putText(img, txt, (x1 + 2, y1 - 4), cv2.FONT_HERSHEY_SIMPLEX, 0.5, (255, 255, 255), 1, cv2.LINE_AA)
 
-    if not with_labels:  # 不写字时也要画框
+    if not with_labels:
         for i in range(n):
             cid = int(boxes.cls[i].item())
             x1, y1, x2, y2 = [int(v) for v in boxes.xyxy[i].tolist()]
@@ -180,7 +149,6 @@ def draw(result, names: list[str], alpha: float, with_labels: bool = True) -> np
 
 
 def put_caption(img: np.ndarray, lines: list[str], pad: int = 34) -> np.ndarray:
-    """顶部加一条黑底说明带"""
     h, w = img.shape[:2]
     canvas = np.zeros((h + pad, w, 3), np.uint8)
     canvas[pad:] = img
@@ -203,7 +171,6 @@ def hstack_panels(panels: list[np.ndarray], gap: int = 8) -> np.ndarray:
     return out
 
 
-# --------------------------------------------------------------------- 主流程
 def main():
     args = parse_args()
     weights = resolve_weights(args.weights)
@@ -249,11 +216,9 @@ def main():
             stem = f"{name}_{img_path.stem}"
             cv2.imwrite(str(out_dir / f"{stem}.jpg"), vis)
 
-            # 面板标题（ASCII，避免 cv2 中文字体问题）
             cap = [f"{name}  |  n={n}  conf={mean_conf:.2f}  {pm:.2f}M"]
             panels.append(put_caption(vis, cap))
 
-            # 逐实例记录
             masks = None
             if getattr(res, "masks", None) is not None and res.masks.data is not None:
                 masks = res.masks.data.cpu().numpy()
@@ -296,7 +261,6 @@ def main():
     else:
         csv_path = None
 
-    # 终端汇总
     print("\n" + "=" * 74)
     print(f"{'model':30s}{'images':>8s}{'instances':>11s}{'mean conf':>11s}{'params':>9s}")
     print("-" * 74)

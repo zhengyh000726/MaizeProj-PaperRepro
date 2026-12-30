@@ -26,7 +26,7 @@ from torch import nn
 
 from ultralytics.nn.modules.conv import Conv
 
-__all__ = ("PGSA", "PGSA_SPPF", "LSKA", "SPPF_LSKA")  # 后两个为历史别名
+__all__ = ("PGSA", "PGSA_SPPF", "LSKA", "SPPF_LSKA")
 
 
 class PGSA(nn.Module):

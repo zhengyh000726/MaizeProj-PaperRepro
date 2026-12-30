@@ -1,15 +1,4 @@
 # -*- coding: utf-8 -*-
-"""
-单类(per-class) mask AP 评估：从 COCO 格式预测 json 计算
-========================================================
-输出每个类别的 mask AP50-95 / AP50（pycocotools COCOeval，catIds 过滤），
-与 comparison_table 同口径。
-
-用法:
-    python perclass_eval.py --gt datasets/maize/annotations/test_coco.json \
-        --dets runs/unified_eval/rtmdet_dets.json \
-        --out runs/unified_eval/rtmdet_perclass.json
-"""
 import argparse
 import json
 from pathlib import Path
@@ -29,7 +18,6 @@ def main():
     gt = COCO(args.gt)
     dets = json.loads(Path(args.dets).read_text())
 
-    # 兼容 ultralytics 导出（自带 image_id 索引）：按 file_name 重映射
     mapped = []
     for d in dets:
         fn = d.get("file_name", "")

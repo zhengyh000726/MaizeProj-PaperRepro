@@ -1,17 +1,3 @@
-"""诊断：为什么 LSKA（单独 +0.75）与 C2PSCA（单独 +1.88）串联后变成 -0.33。
-
-两个模块在 backbone 末端**串联**（layer9 SPPF_LSKA -> layer10 C2PSCA），且都是乘性门控。
-本脚本不训练，只做前向统计，检查组合模型里两级门控是否互相干扰：
-
-1. SPPF_LSKA.lska 的输出就是直接乘到特征上的 attention 图（该实现没过 sigmoid，可正可负、
-   无上界）：统计 mean / std / 负值比例 / |a|>1 比例，以及它对输入幅值的改变倍数。
-2. CoAtt 的方向门控 a_h、a_w（sigmoid 后）：统计均值与"关死(<0.05)/全开(>0.95)"比例，
-   看第二级坐标注意力是否被第一级的非归一化缩放推进饱和区。
-3. 各模块输出的幅值（abs mean），看数值尺度是否逐级漂移。
-
-用法：
-    python train_code/analyze_fusion_stats.py --limit 24 --device 0
-"""
 
 from __future__ import annotations
 
@@ -51,14 +37,12 @@ def stat(t: torch.Tensor) -> dict:
 
 
 def fstat(t: torch.Tensor) -> dict:
-    """特征图的空间细节度量：邻域相关（越小越"碎"）、零值占比、有效秩。"""
     t = t.detach().float()
     c = t.shape[1]
     flat = t[0].reshape(c, -1)
     sv = torch.linalg.svdvals(flat - flat.mean(1, keepdim=True))
     p = sv / sv.sum().clamp_min(1e-12)
     eff_rank = float(torch.exp(-(p * (p + 1e-12).log()).sum()))
-    # 相邻像素相关系数（沿 H 与 W 平均）
     a = t[:, :, 1:, :].reshape(-1)
     b = t[:, :, :-1, :].reshape(-1)
     a = a - a.mean()
@@ -79,7 +63,6 @@ def sstat(t: torch.Tensor) -> dict:
 
 
 class Recorder:
-    """挂在一个 nn.Sequential 上的前向钩子集合。"""
 
     def __init__(self, net: torch.nn.Sequential, with_gate: bool):
         self.net = net
@@ -89,7 +72,7 @@ class Recorder:
             cls = type(m).__name__
             if i in (9, 10, 16, 19, 22):
                 self._h(m, f"F{i}", fstat)
-            if cls in ("SPPF_LSKA", "PGSA_SPPF"):  # PGSA_SPPF 为新名，属性 lska 未变
+            if cls in ("SPPF_LSKA", "PGSA_SPPF"):
                 self._h(m, f"L{i}_out", lambda o: sstat(o))
                 self._h(m.lska, f"L{i}_lska_in", lambda o: sstat(o), pre=True)
                 self._h(m.lska, f"L{i}_lska_attn", stat)

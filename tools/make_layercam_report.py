@@ -1,13 +1,4 @@
 # -*- coding: utf-8 -*-
-"""从 LayerCAM 热力图生成 7 面板对比 grid + HTML 报告（含定量汇总）。
-
-    cd ~/MaizeProj
-    python rtmdet_deploy/make_layercam_report.py \
-        --root visualization/layercam/overall \
-        --images datasets/maize/test/images \
-        --labels datasets/maize/test/labels \
-        --out visualization/layercam
-"""
 import argparse
 import base64
 import csv
@@ -142,7 +133,7 @@ code{background:#f6f8fa;padding:1px 5px;font-size:12px}
 口径：目标层为分割头输入的多尺度特征 P3/P4/P5（stride 8/16/32），三尺度各自 LayerCAM → 归一化 → 等权平均 → 高斯平滑 → JET 叠加（alpha ∝ CAM）；
 置信度阈值 <b>conf=@@CONF@@</b>（与论文一致），S 为满足阈值的 anchor <b>@@VARIANT@@</b> 类得分之和，不足 1 个时回退 top-100；
 显示截断 <b>pctl=@@PCTL@@</b>（JET 归一化以 CAM 的该百分位为上限，越低则暖色/红色区越大、植株覆盖越完整，但背景着色也越多）。<br>
-数据：固定 8:1:1 划分 test 集 89 张，全部出图；权重取各模型 seed=42 的 best.pt，与主对比表/实例着色口径一致；模型集为剔除 RTMDet 后的 6 模型版。<br>
+数据：固定 8:1:1 划分 test 集 89 张，全部出图；权重取各模型 seed=42 的 best.pt，与主对比表/实例着色口径一致；模型集为 6 个对比模型。<br>
 框架差异：Ultralytics 8.x 侧输入 RGB/255、conf=max cls；YOLOv5n-seg 用官方 v7.0 链输入 BGR/255、conf=obj×cls，并单独 hook 其 Segment 头。其余渲染/得分/归一化口径一致。<br>
 <b>weed_energy_ratio</b> = 平滑后原始 CAM 在 weed GT 掩码内的平均响应 / 全图平均响应（&gt;1 表示响应向杂草区域集中），仅对 weed 掩码 &gt;50 px 的图统计；active_anchors 是 conf 阈值下的高置信 anchor 数（NMS 前，非最终检测框数）。
 </div>
@@ -192,7 +183,6 @@ def main():
         w.writeheader()
         w.writerows(summary)
 
-    # 代表图：weed GT 面积最大的 2 张 + Ours 的 weed_energy_ratio 最高的 2 张
     label_dir = Path(args.labels) if args.labels else None
     by_ours = {r["image"]: (r.get("weed_energy_ratio") or 0)
                for r in stats if r["model"] == "DAFE-YOLO (Ours)"}

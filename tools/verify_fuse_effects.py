@@ -1,22 +1,4 @@
 # -*- coding: utf-8 -*-
-"""
-验证：改用 fuse 口径的 Params 后，GFLOPs / FPS / 显存 是否变化
-==============================================================
-对每个模型测三组数：
-  A. raw 结构：params / conv-MACs / thop-MACs / ms / 峰值显存
-  B. fused 结构：同上
-  C. 执行图检查：eval 模式下 one2one 分支的卷积是否真的被调用
-
-判定逻辑：
-  - GFLOPs 由"被执行到的 Conv2d"决定。fuse 只把 BN 折进 conv 的 weight/bias，
-    conv 的 in/out/kernel/stride 全不变 -> MACs 不变；
-    BN 本身不被计入（只统计 Conv2d），所以也不影响。
-  - 若 one2one 在 eval 下未被调用，则删分支同样不影响 MACs。
-
-用法（yolo26 环境）：
-  cd ~/MaizeProj
-  python rtmdet_deploy/verify_fuse_effects.py --out rtmdet_deploy/repro/fuse_effects.json
-"""
 import argparse
 import copy
 import json
@@ -47,7 +29,6 @@ def count_params(net):
 
 
 def conv_names_executed(net):
-    """跑一次 eval 前向，返回被调用的 Conv2d 名称列表。"""
     hit = []
 
     def mk(name):
@@ -96,7 +77,6 @@ def thop_macs(net):
 
 
 def bench_ms(net, gpu, iters=80):
-    """吞吐口径：N 次连打、末次同步、取 3 轮中位数（与主基准同口径）。"""
     x = torch.zeros(1, 3, IMGSZ, IMGSZ, device=f"cuda:{gpu}")
 
     def f():
@@ -126,7 +106,6 @@ def main():
     from ultralytics import YOLO
 
     dev = f"cuda:{args.gpu}"
-    # 烤机，避免时钟爬升影响 ms 对比
     a = torch.randn(4096, 4096, device=dev)
     with torch.inference_mode():
         for _ in range(60):

@@ -5,7 +5,6 @@ Build the 7-panel comparison grids for the 6-model Grad-CAM heat maps.
 Panel layout matches the original cam/ grids (3870x674 for 6 panels):
   - 645 px per panel = 640 px image + 5 px separator
   - 34 px black label bar on top, 640 px image below -> 674 px height
-Original order kept for the four existing models; RTMDet-Ins-Tiny is replaced
 by YOLOv5n-seg and YOLOv12n-seg, giving 7 panels (Input + 6 models).
 """
 import argparse

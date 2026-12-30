@@ -1,23 +1,4 @@
 # -*- coding: utf-8 -*-
-"""
-实例分割测试集可视化对比脚本
-====================================
-在测试集上分别运行多个 YOLO-seg 模型（缝合模型 / YOLO26n-seg / YOLOv8n-seg / YOLO11n-seg），
-将每个模型的预测可视化结果保存到 visualization/<模型名>/ 文件夹中，
-并可选生成同一张图片在四个模型下的横向拼接对比图（visualization/_comparison_grid/）。
-
-使用方法（在项目根目录执行）:
-    python visualize_seg_comparison.py \
-        --data-root D:/datasets/my_test \
-        --images test/images \
-        --model my_fusion=D:/weights/fusion_seg.pt \
-        --model yolo26n-seg=D:/weights/yolo26n-seg.pt \
-        --model yolov8n-seg=D:/weights/yolov8n-seg.pt \
-        --model yolo11n-seg=D:/weights/yolo11n-seg.pt \
-        --conf 0.25 --grid
-
-也可以直接修改下方 DEFAULT_CONFIG 后不带参数运行。
-"""
 
 import argparse
 import shutil
@@ -25,41 +6,32 @@ from pathlib import Path
 
 from ultralytics import YOLO
 
-# ---------------- 默认配置（按需修改） ----------------
 DEFAULT_CONFIG = {
-    # 数据集根目录
     "data_root": r"D:/datasets/my_dataset",
-    # 测试集图片相对 data_root 的路径（也可以直接给绝对路径）
     "images": "test/images",
-    # 模型列表: (输出文件夹名, 权重路径)
     "models": [
-        ("my_fusion",   r"D:/weights/fusion_seg.pt"),      # 你的缝合模型
+        ("my_fusion",   r"D:/weights/fusion_seg.pt"),
         ("yolo26n-seg", r"D:/weights/yolo26n-seg.pt"),
         ("yolov8n-seg", r"D:/weights/yolov8n-seg.pt"),
         ("yolo11n-seg", r"D:/weights/yolo11n-seg.pt"),
     ],
-    # 输出根目录
     "out_dir": "visualization",
-    # 推理参数
-    "conf": 0.25,          # 置信度阈值
-    "iou": 0.7,            # NMS IoU 阈值
-    "imgsz": 640,          # 推理尺寸
-    "device": "0",         # "0" 用第一块 GPU，"cpu" 用 CPU
-    "retina_masks": True,  # True: 掩码贴原图分辨率，可视化更精细
-    "line_width": 2,       # 检测框/掩码轮廓线宽
+    "conf": 0.25,
+    "iou": 0.7,
+    "imgsz": 640,
+    "device": "0",
+    "retina_masks": True,
+    "line_width": 2,
     "max_det": 300,
-    # 额外功能
-    "grid": False,         # True: 生成四模型横向拼接对比图
-    "grid_max_images": 0,  # 拼接对比图最多处理多少张图，0 = 全部
-    "classes": None,       # 只可视化指定类别，如 [0, 2]；None = 全部类别
+    "grid": False,
+    "grid_max_images": 0,
+    "classes": None,
 }
 # ------------------------------------------------------
 
 
 IMG_EXTS = {".jpg", ".jpeg", ".png", ".bmp", ".webp", ".tif", ".tiff"}
 
-# GT 面板各类别绘制颜色：直接取自 ultralytics 的 Colors 调色板，
-# 与模型预测掩码/框的类别配色保持一致（palette 为 RGB，绘制时用 BGR）
 def _build_gt_palette():
     try:
         from ultralytics.utils.plotting import Colors
@@ -72,12 +44,11 @@ GT_PALETTE = _build_gt_palette()
 
 
 def draw_gt_panel(img_path: Path, labels_dir: Path, class_names, alpha=0.45):
-    """在原图上绘制 GT 多边形掩码，返回 BGR 图；无标签则返回原图。"""
     import cv2
     import numpy as np
 
     img = cv2.imdecode(np.fromfile(str(img_path), dtype=np.uint8),
-                       cv2.IMREAD_COLOR)  # 兼容中文/特殊文件名
+                       cv2.IMREAD_COLOR)
     if img is None:
         return None
     label_file = labels_dir / (img_path.stem + ".txt")
@@ -88,7 +59,7 @@ def draw_gt_panel(img_path: Path, labels_dir: Path, class_names, alpha=0.45):
     overlay = img.copy()
     for line in label_file.read_text(encoding="utf-8").splitlines():
         parts = line.strip().split()
-        if len(parts) < 9:  # seg 标签至少 class + 4 个坐标
+        if len(parts) < 9:
             continue
         cls = int(float(parts[0]))
         coords = [float(v) for v in parts[1:]]
@@ -106,7 +77,6 @@ def draw_gt_panel(img_path: Path, labels_dir: Path, class_names, alpha=0.45):
             cv2.putText(img, class_names[cls], (max(0, int(x)), max(16, int(y) - 4)),
                         cv2.FONT_HERSHEY_SIMPLEX, 0.5, color, 1, cv2.LINE_AA)
     img = cv2.addWeighted(overlay, alpha, img, 1 - alpha, 0)
-    # 轮廓线再画一遍不透明，保证清晰
     for line in label_file.read_text(encoding="utf-8").splitlines():
         parts = line.strip().split()
         if len(parts) < 9:
@@ -163,7 +133,6 @@ def collect_images(images_dir: Path):
 
 
 def run_one_model(name: str, weights: str, img_paths, save_dir: Path, cfg):
-    """运行单个模型的推理并把可视化结果存到 save_dir。"""
     save_dir.mkdir(parents=True, exist_ok=True)
     model = YOLO(weights)
     print(f"\n===== [{name}] 开始推理，共 {len(img_paths)} 张图，权重: {weights} =====")
@@ -178,9 +147,9 @@ def run_one_model(name: str, weights: str, img_paths, save_dir: Path, cfg):
         line_width=cfg["line_width"],
         max_det=cfg["max_det"],
         classes=cfg["classes"],
-        stream=True,       # 流式处理，避免大测试集显存/内存爆掉
+        stream=True,
         verbose=False,
-        save=False,        # 自己逐张保存，避免被 ultralytics 的 runs_dir 重定向
+        save=False,
     )
 
     import cv2
@@ -199,11 +168,6 @@ def run_one_model(name: str, weights: str, img_paths, save_dir: Path, cfg):
 
 def make_grids(model_dirs, out_root: Path, max_images: int,
                gt_images_dir=None, gt_labels_dir=None, class_names=None):
-    """
-    将同一张图片在多个模型下的可视化结果横向拼接成对比图。
-    若提供 GT 目录，则在最左侧额外加入 GT 面板作为参照。
-    以第一个模型文件夹中的图片清单为准，其余模型缺失时用灰色占位。
-    """
     try:
         from PIL import Image, ImageDraw
     except ImportError:
@@ -221,7 +185,6 @@ def make_grids(model_dirs, out_root: Path, max_images: int,
     print(f"\n===== 生成拼接对比图，共 {len(ref_imgs)} 张 =====")
     for i, ref in enumerate(ref_imgs):
         panels = []
-        # GT 面板（最左侧）
         if gt_images_dir is not None:
             gt_src = gt_images_dir / ref.name
             if gt_src.exists() and gt_labels_dir is not None:
@@ -245,9 +208,8 @@ def make_grids(model_dirs, out_root: Path, max_images: int,
         valid = [im for _, im in panels if im is not None]
         if not valid:
             continue
-        # 以第一张有效图为准统一缩放
         tw, th = valid[0].size
-        scale_h = 480  # 每个面板统一缩到高 480，避免拼接图过大
+        scale_h = 480
         scale = scale_h / th
         tw2, th2 = int(tw * scale), scale_h
 
@@ -295,7 +257,6 @@ def main():
         "classes": DEFAULT_CONFIG["classes"],
     }
 
-    # 校验权重文件是否存在，缺的直接跳过并警告
     todo = []
     for name, w in models:
         if not Path(w).exists():
@@ -312,7 +273,6 @@ def main():
         model_dirs.append((name, save_dir))
 
     if args.grid:
-        # 解析 GT 目录
         gt_images_dir = Path(args.gt_images) if args.gt_images else images_dir
         if not gt_images_dir.is_absolute():
             gt_images_dir = Path(args.data_root) / gt_images_dir
@@ -321,7 +281,6 @@ def main():
             if not gt_labels_dir.is_absolute():
                 gt_labels_dir = Path(args.data_root) / gt_labels_dir
         else:
-            # 常见 YOLO 数据集布局: .../images -> .../labels
             gt_labels_dir = gt_images_dir.parent / "labels"
         class_names = [s.strip() for s in args.names.split(",")] if args.names else None
         if gt_labels_dir.exists():

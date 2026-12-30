@@ -1,28 +1,4 @@
 # -*- coding: utf-8 -*-
-"""
-效率基准：Params / GFLOPs / FPS / 延迟 / 峰值显存 / CPU 前向
-============================================================
-同一套口径，避免"各框架自己报数"不可比：
-  - GFLOPs：thop 统计 MACs × 2（ultralytics 与多数论文的记法），输入 1×3×640×640，fp32，eval，inference_mode
-  - Params：原始结构 + Conv-BN 融合后（RTMDet 无官方 fuse，只有原始口径）
-  - FPS(GPU)：batch=1，warmup 30 / 计时 200。
-      · 吞吐口径：N 次连续调用，末尾同步一次，总时间 / N（kernel 可流水，等价流式 FPS）
-      · 延迟口径：逐次 CUDA Event（含每次同步，偏高，作参考）
-      · 纯前向 = 只跑 net(x)；端到端 = 原生 API（YOLO predict / mmdet inference_detector，
-        输入同一张 BGR ndarray，不含磁盘 IO，含预处理 + NMS）
-  - 峰值显存：纯前向吞吐循环内 max_memory_allocated
-  - CPU 前向：单线程 fp32（边缘部署参考）
-
-用法：
-  # yolo26 环境
-  python rtmdet_deploy/bench_efficiency.py --suite yolo   --out rtmdet_deploy/repro/bench_yolo.json --gpu 0
-  # rtmdet 环境
-  python rtmdet_deploy/bench_efficiency.py --suite rtmdet --out rtmdet_deploy/repro/bench_rtmdet.json \
-      --config mmdetection/configs/rtmdet/rtmdet-ins-tiny_maize_400e.py \
-      --checkpoint mmdetection/runs/rtmdet-ins-tiny_maize_400e/epoch_400.pth --gpu 0
-  # 两个环境各跑一次，校准 torch 版本差异
-  python rtmdet_deploy/bench_efficiency.py --suite micro --out rtmdet_deploy/repro/bench_micro_yolo.json
-"""
 import argparse
 import copy
 import json
@@ -50,7 +26,6 @@ YOLO_MODELS = [
 
 
 def install_legacy_shim():
-    """旧权重里的 ultralytics.nn.custom.lska / .c2psca 引用需要补回来（Ours 依赖）。"""
     import sys
     import types
 
@@ -72,9 +47,6 @@ def install_legacy_shim():
 
 
 def manual_macs(net, imgsz=IMGSZ):
-    """逐 Conv2d 统计 MACs（按 groups 正确折算 depthwise）。
-    thop 在含 depthwise 的头部（如 RTMDet-Ins mask 分支）会严重高估，故以此为准；
-    在 YOLOv8n-seg 上与 thop/官方 12.04 GFLOPs 一致，作为交叉校验保留。"""
     import torch.nn as nn
     acc = []
 
@@ -100,7 +72,6 @@ def manual_macs(net, imgsz=IMGSZ):
 
 
 def thop_flops(net, imgsz=IMGSZ):
-    """返回 (MACs_G, FLOPs_G=2*MACs)。thop 在模块级别挂钩，不依赖输出类型。"""
     import thop
     m = copy.deepcopy(net).float().eval().cpu()
     x = torch.zeros(1, 3, imgsz, imgsz)
@@ -124,7 +95,6 @@ def count_params(net):
 
 
 def burn_in(gpu, seconds=1.2):
-    """先把 GPU 时钟拉起来（这张卡有功耗墙，冷/热状态差 10%+）。"""
     a = torch.randn(4096, 4096, device=f"cuda:{gpu}")
     t_end = time.time() + seconds
     with torch.inference_mode():
@@ -135,7 +105,6 @@ def burn_in(gpu, seconds=1.2):
 
 
 def bench_gpu(fn, warmup=WARMUP, iters=ITERS, repeat=3):
-    """返回 (吞吐 ms/次, 逐次延迟均值 ms, 延迟标准差)；吞吐取 3 轮中位数。"""
     for _ in range(warmup):
         fn()
     torch.cuda.synchronize()
@@ -161,7 +130,6 @@ def bench_gpu(fn, warmup=WARMUP, iters=ITERS, repeat=3):
 
 
 def bench_bs8(net, gpu, bs=8, iters=50):
-    """bs=8 吞吐：反映 GPU 打满时的每图耗时，bs=1 时主要受 kernel 启动开销限制。"""
     x = torch.zeros(bs, 3, IMGSZ, IMGSZ, device=f"cuda:{gpu}")
 
     def f():
@@ -273,71 +241,7 @@ def bench_yolo(gpu):
     return rows
 
 
-def bench_rtmdet(gpu, config, checkpoint, name="RTMDet-Ins-Tiny"):
-    import cv2
-    from mmdet.apis import init_detector, inference_detector
-
-    dev = torch.device(f"cuda:{gpu}")
-    model = init_detector(config, checkpoint, device=str(dev))
-    net = model
-    raw = sum(p.numel() for p in net.parameters())
-    macs_g = manual_macs(net, IMGSZ)
-    macs_thop, _ = thop_flops(net, IMGSZ)
-    flops_g = macs_g * 2
-    print(f"\n===== {name} =====")
-    print(f"  params {raw/1e6:.3f}M  MACs {macs_g:.2f}G (thop {macs_thop:.2f}G)  GFLOPs {flops_g:.2f}", flush=True)
-
-    x = torch.zeros(1, 3, IMGSZ, IMGSZ, device=dev)
-
-    def _fwd():
-        with torch.inference_mode():
-            net(x)
-
-    burn_in(gpu)
-    _fwd()
-    torch.cuda.synchronize()
-    torch.cuda.reset_peak_memory_stats(dev)
-    ms_fwd, lat_fwd, sd_fwd = bench_gpu(_fwd)
-    mem = torch.cuda.max_memory_allocated(dev) / 2 ** 20
-    print(f"  纯前向 {ms_fwd:.2f} ms -> {1000/ms_fwd:.1f} FPS (延迟 {lat_fwd:.2f} ms), "
-          f"峰值显存 {mem:.0f} MB", flush=True)
-
-    img = cv2.imread(TEST_IMG)
-    assert img is not None
-    ms_e2e, lat_e2e, sd_e2e = bench_wall(lambda: inference_detector(model, img), warmup=5)
-    print(f"  端到端 {ms_e2e:.2f} ms -> {1000/ms_e2e:.1f} FPS", flush=True)
-
-    ms_b8_total, ms_b8_img, fps_b8 = bench_bs8(net, gpu)
-    print(f"  bs=8吞吐 {ms_b8_total:.2f} ms/batch -> {fps_b8:.0f} img/s ({ms_b8_img:.2f} ms/img)", flush=True)
-
-    net_cpu = copy.deepcopy(net).float().cpu().eval()
-    torch.set_num_threads(1)
-    xc = torch.zeros(1, 3, IMGSZ, IMGSZ)
-    with torch.inference_mode():
-        for _ in range(3):
-            net_cpu(xc)
-        ts = []
-        for _ in range(5):
-            t0 = time.perf_counter()
-            net_cpu(xc)
-            ts.append((time.perf_counter() - t0) * 1000)
-    ms_cpu = statistics.mean(ts)
-    print(f"  CPU单线程前向 {ms_cpu:.1f} ms -> {1000/ms_cpu:.2f} FPS", flush=True)
-
-    return [dict(model=name, weights=checkpoint, params_M=raw / 1e6, params_fused_M=None,
-                 macs_G=macs_g, macs_thop_G=macs_thop, flops_G=flops_g,
-                 fps_forward=1000 / ms_fwd, ms_forward=ms_fwd,
-                 lat_forward=lat_fwd, lat_forward_std=sd_fwd,
-                 fps_e2e=1000 / ms_e2e, ms_e2e=ms_e2e, lat_e2e=lat_e2e,
-                 mem_MB=mem, cpu_ms=ms_cpu, cpu_fps=1000 / ms_cpu,
-                 ms_bs8_per_img=ms_b8_img, fps_bs8=fps_b8,
-                 size_MB=os.path.getsize(checkpoint) / 2 ** 20,
-                 imgsz=IMGSZ, batch=1, gpu=f"A100-PCIE-40GB #{gpu}",
-                 env=f"rtmdet/torch{torch.__version__}")]
-
-
 def bench_micro(gpu):
-    """环境偏差校准：两个环境跑同一个纯 conv 网络，比较 ms 差异（也与理论 FLOPs 对照）。"""
     net = nn.Sequential(
         nn.Conv2d(64, 64, 3, padding=1), nn.BatchNorm2d(64), nn.ReLU(inplace=True),
         nn.Conv2d(64, 64, 3, padding=1), nn.BatchNorm2d(64), nn.ReLU(inplace=True),
@@ -358,11 +262,9 @@ def bench_micro(gpu):
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--suite", required=True, choices=["yolo", "rtmdet", "micro"])
+    ap.add_argument("--suite", required=True, choices=["yolo", "micro"])
     ap.add_argument("--out", required=True)
     ap.add_argument("--gpu", type=int, default=0)
-    ap.add_argument("--config")
-    ap.add_argument("--checkpoint")
     args = ap.parse_args()
 
     torch.backends.cudnn.benchmark = True
@@ -370,8 +272,6 @@ def main():
 
     if args.suite == "yolo":
         rows = bench_yolo(args.gpu)
-    elif args.suite == "rtmdet":
-        rows = bench_rtmdet(args.gpu, args.config, args.checkpoint)
     else:
         rows = bench_micro(args.gpu)
 

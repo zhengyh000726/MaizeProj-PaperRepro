@@ -522,7 +522,6 @@ class ChannelAttention(nn.Module):
         act (nn.Sigmoid): Sigmoid activation for attention weights.
 
     References:
-        https://github.com/open-mmlab/mmdetection/tree/v3.0.0rc1/configs/rtmdet
     """
 
     def __init__(self, channels: int) -> None:
