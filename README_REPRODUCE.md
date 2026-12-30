@@ -21,7 +21,7 @@ It contains the training, evaluation, efficiency-benchmark and visualization cod
 | YOLOv8n-seg, YOLO11n-seg, YOLOv12n-seg | `train_code/train_contrast.py` | `runs/contrast811/<tag>_811_s<seed>/weights/best.pt` | `weights/YOLOv8n-seg_811_s42.pt`, `weights/YOLO11n-seg_811_s42.pt`, `weights/yolov12n-seg.pt` |
 | YOLOv5n-seg | `yolov5_v7/` (official YOLOv5 v7.0 chain) | `yolov5_v7/runs/` | `weights/yolov5n-seg.pt` |
 | Test metrics for YOLO models | `train_code/eval_811.py`, `train_code/eval_on_test.py` | — | `eval_summary.csv`, `eval_delta.csv`, `eval_table.html` |
-| Three-seed scheduling and aggregation | `train_code/seed_scheduler*.py`, `train_code/seed_aggregate.py`, `train_code/aggregate_full_metrics.py`, `train_code/aggregate_ablation_metrics_full.py` | — | `reference_results/seeds_3seed/` |
+| Three-seed scheduling and aggregation | `train_code/seed_scheduler_new.py`, `train_code/seed_scheduler_ablation.py`, `train_code/aggregate_ablation_metrics_full.py` | — | `reference_results/seeds_3seed/` |
 | Efficiency table | `rtmdet_deploy/bench_efficiency.py` | — | `reference_results/efficiency_6models/` |
 | Parameter-count audit | `rtmdet_deploy/compare_params.py`, `rtmdet_deploy/ablation_params.py` | — | `reference_results/ablation_params.json`, `reference_results/compare_params_yolo.json` |
 | Grad-CAM figures | `rtmdet_deploy/cam_heatmap.py`, `rtmdet_deploy/cam_heatmap_6models.py`, `rtmdet_deploy/make_cam_grid_6models.py` | — | heatmap images and summary statistics |
@@ -136,7 +136,7 @@ All YOLO-based models use the same protocol:
 - AMP enabled
 - deterministic mode enabled
 
-Because the total number of iterations is below 10,000, Ultralytics automatically selects AdamW. Do not replace this with MuSGD if you want to match the paper. The three seeds are launched by `train_code/seed_scheduler.py`, `train_code/seed_scheduler_new.py` and `train_code/seed_scheduler_ablation.py`, and collected by `train_code/seed_aggregate.py`.
+Because the total number of iterations is below 10,000, Ultralytics automatically selects AdamW. Do not replace this with MuSGD if you want to match the paper. The three seeds are launched by `train_code/seed_scheduler_new.py` and `train_code/seed_scheduler_ablation.py`, and the results are collected by the aggregation scripts in `train_code/`.
 
 Run all commands from the repository root.
 
@@ -230,7 +230,7 @@ Evaluation uses `imgsz=640`, `batch=16`, `conf=0.001`, `iou=0.7`, and `max_det=3
 
 ### 5.2 Three-seed aggregation
 
-`train_code/aggregate_full_metrics.py` and `train_code/aggregate_ablation_metrics_full.py` combine the per-seed runs into the mean and sample standard deviation (`ddof=1`) tables stored in `reference_results/seeds_3seed/`. The manuscript text reports the mean only; the tables additionally list the standard deviation.
+The aggregation scripts combine the per-seed runs into the mean and sample standard deviation (`ddof=1`) tables stored in `reference_results/seeds_3seed/`. The manuscript text reports the mean only; the tables additionally list the standard deviation.
 
 ### 5.3 Metric definitions
 
