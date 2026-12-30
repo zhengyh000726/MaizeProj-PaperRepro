@@ -1,0 +1,10 @@
+# 5-fold CV — fold 0/5（全量交叉验证，无独立 test）
+# train: 其余 4 折；val: 第 0 折
+# 由 make_folds.py 自动生成，请勿手工修改
+
+path: /home/zhengyuhan/YOLO26/datasets/maize
+train: fold0_train.txt
+val: fold0_val.txt
+
+nc: 2
+names: ['maize', 'weed']
